@@ -6,445 +6,224 @@
     <title>📋 Coordinateur – Gestion des utilisateurs</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
     <style>
-        /* ===== STYLES (inchangés) ===== */
         :root {
-            --bg-body: #f4f6fc;
-            --bg-card: #ffffff;
-            --bg-header: #ffffff;
-            --text-primary: #1e2a44;
-            --text-secondary: #4a5f7a;
-            --text-muted: #8a9bb5;
-            --border-color: #e6ecf5;
-            --shadow: 0 4px 16px rgba(60,90,140,0.08);
-            --shadow-hover: 0 8px 30px rgba(60,90,140,0.14);
-            --input-bg: #f8faff;
-            --input-border: #d6dfed;
-            --badge-bg: #eef4fa;
-            --toast-bg: #1e2a44;
-            --toast-text: #f1f5f9;
-            --primary: #4a90e2;
-            --primary-hover: #3a7bc8;
-            --success: #2e9b5e;
-            --success-hover: #258a4f;
-            --danger: #e8576b;
-            --danger-hover: #d43e52;
-            --accent-rose: #f5a0b0;
-            --accent-rose-light: #fce9ee;
-            --radius: 24px;
-            --transition: 0.25s ease;
-            --status-valid: #2e9b5e;
-            --status-invalid: #dc3545;
+            --bg-body:#f4f6fc;--bg-card:#fff;--bg-header:#fff;--text-primary:#1e2a44;--text-secondary:#4a5f7a;
+            --text-muted:#8a9bb5;--border-color:#e6ecf5;--shadow:0 4px 16px rgba(60,90,140,.08);
+            --shadow-hover:0 8px 30px rgba(60,90,140,.14);--input-bg:#f8faff;--input-border:#d6dfed;
+            --badge-bg:#eef4fa;--toast-bg:#1e2a44;--toast-text:#f1f5f9;--primary:#4a90e2;--primary-hover:#3a7bc8;
+            --success:#2e9b5e;--success-hover:#258a4f;--danger:#e8576b;--danger-hover:#d43e52;
+            --accent-rose:#f5a0b0;--accent-rose-light:#fce9ee;--radius:24px;--transition:.25s ease;
+            --status-valid:#2e9b5e;--status-invalid:#dc3545;--local-color:#2d5f8a;--regional-color:#8e44ad;
         }
-        .dark-mode {
-            --bg-body: #131d2f;
-            --bg-card: #1e2a44;
-            --bg-header: #1a263d;
-            --text-primary: #eef4fa;
-            --text-secondary: #b0c4dd;
-            --text-muted: #7a8fa8;
-            --border-color: #2c3d5c;
-            --shadow: 0 4px 16px rgba(0,0,0,0.3);
-            --shadow-hover: 0 8px 30px rgba(0,0,0,0.5);
-            --input-bg: #263752;
-            --input-border: #3b5070;
-            --badge-bg: #2c3d5c;
-            --toast-bg: #eef4fa;
-            --toast-text: #1e2a44;
-            --primary: #5a9cf5;
-            --primary-hover: #7ab0f7;
-            --success: #3dbd73;
-            --success-hover: #4dd084;
-            --danger: #f06b7e;
-            --danger-hover: #f58798;
-            --accent-rose: #d4849a;
-            --accent-rose-light: #2a1f2a;
-            --status-valid: #3dbd73;
-            --status-invalid: #f06b7e;
-        }
-        * { margin:0; padding:0; box-sizing:border-box; }
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: var(--bg-body);
-            color: var(--text-primary);
-            padding: 20px;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            transition: background 0.3s, color 0.3s;
-        }
-        .app-container { max-width: 1200px; width:100%; }
-        .app-header {
-            background: var(--bg-header);
-            border-radius: var(--radius);
-            padding: 16px 28px;
-            margin-bottom: 32px;
-            box-shadow: var(--shadow);
-            border: 1px solid var(--border-color);
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-        .brand { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 700; color: var(--text-primary); }
-        .brand i { color: var(--primary); font-size: 28px; background: var(--accent-rose-light); padding: 8px; border-radius: 16px; }
-        .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .user-badge { font-size: 13px; color: var(--text-secondary); background: var(--badge-bg); padding: 4px 18px; border-radius: 40px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-color); }
-        .user-badge .role-supervisor { color: var(--accent-rose); font-weight: 600; }
-        .theme-toggle { background: var(--badge-bg); border: 1px solid var(--border-color); border-radius: 40px; padding: 6px 16px; font-size: 15px; color: var(--text-primary); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: 0.2s; }
-        .theme-toggle:hover { background: var(--input-border); }
-        .btn-logout { background: var(--accent-rose); color: #fff; border: none; padding: 6px 18px; border-radius: 40px; font-weight: 600; font-size: 13px; cursor: pointer; transition: 0.2s; }
-        .btn-logout:hover { background: var(--danger); }
-        .card {
-            background: var(--bg-card);
-            border-radius: var(--radius);
-            padding: 24px 28px 28px;
-            box-shadow: var(--shadow);
-            border: 1px solid var(--border-color);
-            margin-bottom: 28px;
-        }
-        .card-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 18px;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-        .card-header h2 { font-size: 20px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 10px; }
-        .card-header h2 i { color: var(--primary); font-size:22px; }
-        .card-header .sub { color: var(--text-muted); font-size: 14px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-        .btn-refresh { background: var(--badge-bg); border: 1px solid var(--border-color); border-radius: 40px; padding: 4px 16px; cursor: pointer; font-size: 13px; color: var(--text-primary); transition: 0.2s; }
-        .btn-refresh:hover { background: var(--input-border); }
-        .btn-add-user {
-            background: var(--success);
-            color: #fff;
-            border: none;
-            padding: 6px 18px;
-            border-radius: 40px;
-            font-weight: 600;
-            font-size: 13px;
-            cursor: pointer;
-            transition: 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .btn-add-user:hover { background: var(--success-hover); }
-        .btn-import {
-            background: var(--primary);
-            color: #fff;
-            border: none;
-            padding: 6px 18px;
-            border-radius: 40px;
-            font-weight: 600;
-            font-size: 13px;
-            cursor: pointer;
-            transition: 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .btn-import:hover { background: var(--primary-hover); }
+        .dark-mode { --bg-body:#131d2f;--bg-card:#1e2a44;--bg-header:#1a263d;--text-primary:#eef4fa;
+            --text-secondary:#b0c4dd;--text-muted:#7a8fa8;--border-color:#2c3d5c;--shadow:0 4px 16px rgba(0,0,0,.3);
+            --shadow-hover:0 8px 30px rgba(0,0,0,.5);--input-bg:#263752;--input-border:#3b5070;--badge-bg:#2c3d5c;
+            --toast-bg:#eef4fa;--toast-text:#1e2a44;--primary:#5a9cf5;--primary-hover:#7ab0f7;
+            --success:#3dbd73;--success-hover:#4dd084;--danger:#f06b7e;--danger-hover:#f58798;
+            --accent-rose:#d4849a;--accent-rose-light:#2a1f2a;--status-valid:#3dbd73;--status-invalid:#f06b7e;
+            --local-color:#5a9cf5;--regional-color:#b07cd4; }
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg-body);
+            color:var(--text-primary);padding:20px;min-height:100vh;display:flex;justify-content:center;
+            transition:background .3s,color .3s}
+        .app-container{max-width:1200px;width:100%}
+        .app-header{background:var(--bg-header);border-radius:var(--radius);padding:16px 28px;margin-bottom:32px;
+            box-shadow:var(--shadow);border:1px solid var(--border-color);display:flex;flex-wrap:wrap;
+            align-items:center;justify-content:space-between;gap:12px}
+        .brand{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:700}
+        .brand i{color:var(--primary);font-size:28px;background:var(--accent-rose-light);padding:8px;border-radius:16px}
+        .header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+        .user-badge{font-size:13px;color:var(--text-secondary);background:var(--badge-bg);padding:4px 18px;
+            border-radius:40px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-color)}
+        .user-badge .role-supervisor{color:var(--accent-rose);font-weight:600}
+        .theme-toggle{background:var(--badge-bg);border:1px solid var(--border-color);border-radius:40px;
+            padding:6px 16px;font-size:15px;color:var(--text-primary);cursor:pointer;display:flex;align-items:center;gap:6px}
+        .btn-logout{background:var(--accent-rose);color:#fff;border:none;padding:6px 18px;border-radius:40px;
+            font-weight:600;font-size:13px;cursor:pointer}
+        .btn-logout:hover{background:var(--danger)}
+        .card{background:var(--bg-card);border-radius:var(--radius);padding:24px 28px 28px;box-shadow:var(--shadow);
+            border:1px solid var(--border-color);margin-bottom:28px}
+        .card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:8px}
+        .card-header h2{font-size:20px;font-weight:600;display:flex;align-items:center;gap:10px}
+        .card-header h2 i{color:var(--primary);font-size:22px}
+        .card-header .sub{color:var(--text-muted);font-size:14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+        .btn-refresh{background:var(--badge-bg);border:1px solid var(--border-color);border-radius:40px;
+            padding:4px 16px;cursor:pointer;font-size:13px;color:var(--text-primary)}
+        .btn-add-user{background:var(--success);color:#fff;border:none;padding:6px 18px;border-radius:40px;
+            font-weight:600;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+        .btn-import{background:var(--primary);color:#fff;border:none;padding:6px 18px;border-radius:40px;
+            font-weight:600;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+        .coord-layout{display:flex;gap:24px;margin-top:20px}
+        .sidebar{flex:0 0 320px;background:var(--bg-card);border-radius:var(--radius);padding:16px;
+            box-shadow:var(--shadow);border:1px solid var(--border-color);max-height:80vh;overflow-y:auto;
+            position:sticky;top:20px;align-self:flex-start}
+        .sidebar h3{font-size:16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;
+            color:var(--text-secondary);padding:0 4px}
+        .sidebar .search-input{width:100%;padding:8px 14px;border-radius:40px;border:1px solid var(--border-color);
+            background:var(--input-bg);color:var(--text-primary);font-size:14px;outline:none;margin-bottom:12px}
+        .sidebar .section-title{font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;
+            letter-spacing:.5px;padding:8px 4px 4px;display:flex;justify-content:space-between;align-items:center;
+            border-top:1px dashed var(--border-color);margin-top:8px}
+        .sidebar .section-title:first-of-type{border-top:none;margin-top:0}
+        .sidebar .section-title .count-pill{background:var(--badge-bg);padding:1px 8px;border-radius:40px;font-size:11px;
+            color:var(--text-secondary);font-weight:600;letter-spacing:0}
+        .sidebar .user-item{background:var(--bg-body);border-radius:16px;padding:10px 12px;margin-bottom:6px;
+            border:1px solid var(--border-color);cursor:pointer;display:flex;align-items:center;gap:8px}
+        .sidebar .user-item:hover{border-color:var(--primary)}
+        .sidebar .user-item.active{border-color:var(--primary);background:var(--primary);color:#fff}
+        .sidebar .user-item .status-dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex-shrink:0}
+        .sidebar .user-item .status-dot.valid{background:var(--status-valid)}
+        .sidebar .user-item .status-dot.invalid{background:var(--status-invalid)}
+        .sidebar .user-item .user-info{flex:1;min-width:80px}
+        .sidebar .user-item .user-info .user-name{font-weight:600;font-size:14px;white-space:nowrap;
+            overflow:hidden;text-overflow:ellipsis}
+        .sidebar .user-item .user-info .user-idnom{font-size:11px;color:var(--text-muted);white-space:nowrap;
+            overflow:hidden;text-overflow:ellipsis}
+        .sidebar .user-item.active .user-info .user-idnom{color:rgba(255,255,255,.7)}
+        .sidebar .user-item .badge-role{font-size:10px;background:var(--badge-bg);padding:0 8px;border-radius:40px;
+            color:var(--text-muted);font-weight:600}
+        .sidebar .user-item.active .badge-role{background:rgba(255,255,255,.2);color:#fff}
+        .sidebar .user-item .badge-auto{font-size:10px;background:var(--accent-rose-light);color:var(--accent-rose);
+            padding:1px 8px;border-radius:40px;font-weight:700}
+        .sidebar .user-item.active .badge-auto{background:rgba(255,255,255,.25);color:#fff}
+        .main-panel{flex:1;min-width:0}
 
-        .coord-layout {
-            display: flex;
-            gap: 24px;
-            margin-top: 20px;
-        }
-        .sidebar {
-            flex: 0 0 280px;
-            background: var(--bg-card);
-            border-radius: var(--radius);
-            padding: 16px;
-            box-shadow: var(--shadow);
-            border: 1px solid var(--border-color);
-            max-height: 80vh;
-            overflow-y: auto;
-            position: sticky;
-            top: 20px;
-            align-self: flex-start;
-        }
-        .sidebar h3 {
-            font-size: 16px;
-            margin-bottom: 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            color: var(--text-secondary);
-            padding: 0 4px;
-        }
-        .sidebar .search-input {
-            width: 100%;
-            padding: 8px 14px;
-            border-radius: 40px;
-            border: 1px solid var(--border-color);
-            background: var(--input-bg);
-            color: var(--text-primary);
-            font-size: 14px;
-            outline: none;
-            margin-bottom: 12px;
-        }
-        .sidebar .search-input:focus { border-color: var(--primary); }
-        .sidebar .user-item {
-            background: var(--bg-body);
-            border-radius: 16px;
-            padding: 10px 12px;
-            margin-bottom: 6px;
-            border: 1px solid var(--border-color);
-            transition: all 0.15s;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .sidebar .user-item:hover { border-color: var(--primary); box-shadow: var(--shadow-hover); }
-        .sidebar .user-item.active { border-color: var(--primary); background: var(--primary); color: #fff; }
-        .sidebar .user-item .status-dot {
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            display: inline-block;
-            flex-shrink: 0;
-        }
-        .sidebar .user-item .status-dot.valid { background: var(--status-valid); }
-        .sidebar .user-item .status-dot.invalid { background: var(--status-invalid); }
-        .sidebar .user-item .user-info { flex: 1; min-width: 80px; }
-        .sidebar .user-item .user-info .user-name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .sidebar .user-item .user-info .user-idnom { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .sidebar .user-item.active .user-info .user-idnom { color: rgba(255,255,255,0.7); }
-        .sidebar .user-item .badge-role { font-size: 10px; background: var(--badge-bg); padding: 0 8px; border-radius: 40px; color: var(--text-muted); font-weight: 600; }
-        .sidebar .user-item.active .badge-role { background: rgba(255,255,255,0.2); color: #fff; }
-        .main-panel { flex: 1; min-width: 0; }
+        .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);
+            backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:9999;
+            transition:opacity .3s;opacity:0;pointer-events:none}
+        .modal-overlay.show{opacity:1;pointer-events:auto}
+        .modal-box{background:var(--bg-card);border-radius:32px;padding:32px 40px;max-width:620px;width:92%;
+            box-shadow:0 20px 60px rgba(0,0,0,.3);border:1px solid var(--border-color);max-height:90vh;overflow-y:auto}
+        .modal-box h2{font-size:24px;margin-bottom:16px;display:flex;align-items:center;gap:12px}
+        .modal-box h2 i{color:var(--primary)}
+        .modal-box .form-group{margin-bottom:14px}
+        .modal-box .form-group label{display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:4px}
+        .modal-box .form-group input{width:100%;padding:10px 16px;border-radius:16px;border:1.5px solid var(--input-border);
+            background:var(--input-bg);color:var(--text-primary);font-size:15px;outline:none}
+        .modal-box .form-group .password-hint{font-size:12px;color:var(--text-muted);margin-top:4px}
+        .modal-box .form-group .password-hint strong{color:var(--primary)}
+        .modal-box .modal-actions{display:flex;gap:12px;justify-content:flex-end;margin-top:20px}
+        .modal-box .modal-actions button{padding:10px 28px;border-radius:40px;border:none;font-weight:600;font-size:14px;cursor:pointer}
+        .modal-box .modal-actions .btn-cancel{background:var(--badge-bg);color:var(--text-secondary)}
+        .modal-box .modal-actions .btn-submit{background:var(--primary);color:#fff}
+        .modal-box .file-drop-area{border:2px dashed var(--border-color);border-radius:16px;padding:24px;text-align:center;
+            cursor:pointer;background:var(--input-bg);margin-bottom:12px;transition:all .2s}
+        .modal-box .file-drop-area:hover{border-color:var(--primary);background:var(--badge-bg)}
+        .modal-box .file-drop-area input[type="file"]{display:none}
+        .modal-box .file-drop-area .file-label{font-weight:500;color:var(--text-secondary)}
+        .modal-box .file-drop-area .file-name{margin-top:8px;font-weight:600;color:var(--primary)}
 
-        /* MODALES */
-        .modal-overlay {
-            position: fixed; top:0; left:0; width:100%; height:100%;
-            background: rgba(0,0,0,0.5);
-            backdrop-filter: blur(4px);
-            display: flex; align-items: center; justify-content: center;
-            z-index: 9999;
-            transition: opacity 0.3s;
-            opacity: 0;
-            pointer-events: none;
-        }
-        .modal-overlay.show { opacity: 1; pointer-events: auto; }
-        .modal-box {
-            background: var(--bg-card);
-            border-radius: 32px;
-            padding: 32px 40px;
-            max-width: 560px;
-            width: 92%;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            border: 1px solid var(--border-color);
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-        .modal-box h2 { font-size: 24px; margin-bottom: 16px; display: flex; align-items: center; gap: 12px; color: var(--text-primary); }
-        .modal-box h2 i { color: var(--primary); }
-        .modal-box .form-group { margin-bottom: 14px; }
-        .modal-box .form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 4px; }
-        .modal-box .form-group input {
-            width: 100%; padding: 10px 16px; border-radius: 16px;
-            border: 1.5px solid var(--input-border);
-            background: var(--input-bg);
-            color: var(--text-primary);
-            font-size: 15px;
-            outline: none;
-            transition: border var(--transition), box-shadow var(--transition);
-        }
-        .modal-box .form-group input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(74,144,226,0.15); }
-        .modal-box .form-group .password-hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
-        .modal-box .modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; }
-        .modal-box .modal-actions button { padding: 10px 28px; border-radius: 40px; border: none; font-weight: 600; font-size: 14px; cursor: pointer; transition: 0.2s; }
-        .modal-box .modal-actions .btn-cancel { background: var(--badge-bg); color: var(--text-secondary); }
-        .modal-box .modal-actions .btn-cancel:hover { background: var(--input-border); }
-        .modal-box .modal-actions .btn-submit { background: var(--primary); color: #fff; }
-        .modal-box .modal-actions .btn-submit:hover { background: var(--primary-hover); }
-        .modal-box .file-drop-area {
-            border: 2px dashed var(--border-color);
-            border-radius: 16px;
-            padding: 24px;
-            text-align: center;
-            cursor: pointer;
-            transition: 0.2s;
-            background: var(--input-bg);
-            margin-bottom: 12px;
-        }
-        .modal-box .file-drop-area:hover { border-color: var(--primary); }
-        .modal-box .file-drop-area input[type="file"] { display: none; }
-        .modal-box .file-drop-area .file-label { font-weight: 500; color: var(--text-secondary); }
-        .modal-box .file-drop-area .file-name { margin-top: 8px; font-weight: 600; color: var(--text-primary); }
+        .import-info-panel{background:linear-gradient(135deg,var(--badge-bg),var(--input-bg));
+            border:1.5px solid var(--primary);border-radius:16px;padding:16px 18px;margin-bottom:16px;
+            font-size:13px;color:var(--text-secondary);line-height:1.6}
+        .import-info-panel .info-title{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--primary);
+            font-size:14px;margin-bottom:10px}
+        .import-info-panel .format-block{background:var(--bg-card);border-radius:12px;padding:10px 14px;
+            margin:8px 0;border:1px solid var(--border-color)}
+        .import-info-panel .format-block .format-header{display:flex;align-items:center;gap:8px;font-weight:700;
+            font-size:13px;margin-bottom:6px;color:var(--text-primary)}
+        .import-info-panel .format-block .format-header .badge{background:var(--primary);color:#fff;
+            padding:2px 8px;border-radius:40px;font-size:10px;font-weight:700;letter-spacing:.5px}
+        .import-info-panel .format-block .format-header .badge.txt{background:var(--success)}
+        .import-info-panel .columns-list{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+        .import-info-panel .columns-list .col-chip{background:var(--badge-bg);border:1px solid var(--border-color);
+            border-radius:40px;padding:3px 10px;font-size:11px;font-weight:600;color:var(--text-primary)}
+        .import-info-panel .columns-list .col-chip.required{background:var(--primary);color:#fff;border-color:var(--primary)}
+        .import-info-panel .columns-list .col-chip.required::after{content:' *';font-weight:800}
+        .import-info-panel .example-box{background:#1e2a44;color:#a8e6a3;border-radius:10px;padding:10px 14px;
+            font-family:'Consolas','Monaco',monospace;font-size:12px;line-height:1.6;margin-top:6px;
+            overflow-x:auto;white-space:pre;border-left:3px solid var(--success)}
+        .dark-mode .import-info-panel .example-box{background:#0d1420}
+        .import-info-panel .sep-info{font-size:11px;color:var(--text-muted);margin-top:6px;font-style:italic}
+        .import-info-panel .legend{font-size:11px;color:var(--text-muted);margin-top:10px;padding-top:8px;
+            border-top:1px dashed var(--border-color)}
+        .import-info-panel .legend strong{color:var(--danger)}
 
-        /* IDENTITÉ */
-        .identity-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-            gap: 12px;
-            margin: 12px 0 16px;
-        }
-        .identity-grid .field { display: flex; flex-direction: column; gap: 4px; }
-        .identity-grid .field label { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
-        .identity-grid .field input {
-            padding: 6px 12px;
-            border-radius: 40px;
-            border: 1px solid var(--input-border);
-            background: var(--input-bg);
-            color: var(--text-primary);
-            font-size: 14px;
-            outline: none;
-            width: 100%;
-        }
-        .identity-grid .field input:focus { border-color: var(--primary); }
+        .pdf-preview-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);
+            backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:10000;padding:20px}
+        .pdf-preview-modal{background:#fff;border-radius:16px;width:100%;max-width:900px;max-height:95vh;
+            display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+        .pdf-preview-header{padding:16px 24px;background:#f8faff;border-bottom:1px solid #e6ecf5;
+            display:flex;justify-content:space-between;align-items:center}
+        .pdf-preview-header h3{font-size:18px;color:#1e2a44;display:flex;align-items:center;gap:10px}
+        .pdf-preview-body{flex:1;overflow-y:auto;padding:24px;background:#f4f6fc}
+        .pdf-preview-content{background:#fff;width:794px;margin:0 auto;padding:20px;box-shadow:0 4px 16px rgba(60,90,140,.1)}
+        .pdf-preview-footer{padding:16px 24px;background:#f8faff;border-top:1px solid #e6ecf5;
+            display:flex;justify-content:flex-end;gap:12px}
+        .pdf-preview-footer button{padding:10px 24px;border-radius:40px;border:none;font-weight:600;font-size:14px;cursor:pointer}
+        .pdf-preview-footer .btn-cancel{background:#eef4fa;color:#4a5f7a}
+        .pdf-preview-footer .btn-download{background:#2e9b5e;color:#fff}
+        .pdf-preview-footer .btn-download:disabled{opacity:.6;cursor:not-allowed}
 
-        /* SECTION MOT DE PASSE (affichage uniquement) */
-        .password-section {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin: 12px 0 16px;
-            flex-wrap: wrap;
-            background: var(--badge-bg);
-            padding: 12px 16px;
-            border-radius: 16px;
-            border: 1px solid var(--border-color);
-        }
-        .password-section label { font-weight: 500; color: var(--text-secondary); margin-right: 4px; }
-        .password-section .pwd-display {
-            font-family: monospace;
-            font-size: 16px;
-            letter-spacing: 1px;
-            min-width: 80px;
-            padding: 4px 8px;
-            background: var(--bg-body);
-            border-radius: 40px;
-            border: 1px solid var(--input-border);
-        }
-        .password-section .toggle-pwd {
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            color: var(--text-muted);
-            font-size: 18px;
-            padding: 2px 8px;
-        }
-        .password-section .toggle-pwd:hover { color: var(--text-primary); }
-        .password-section .pwd-warning { font-size: 11px; color: var(--text-muted); margin-top: 4px; display: block; }
+        .pdf-doc{font-family:'Inter',Arial,sans-serif;padding:24px;background:#fff;color:#000}
+        .pdf-doc h1{font-size:26px;text-align:center;margin-bottom:20px}
+        .pdf-doc h2{font-size:19px;margin-top:24px;margin-bottom:10px;border-bottom:2px solid #333;padding-bottom:4px}
+        .pdf-doc .identity{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin:14px 0;font-size:14px}
+        .pdf-doc .identity .label{font-weight:600}
+        .pdf-doc table{width:100%;border-collapse:collapse;margin-top:10px;table-layout:fixed}
+        .pdf-doc th,.pdf-doc td{border:1px solid #333;padding:8px 4px;text-align:center;font-size:13px;
+            vertical-align:middle;word-wrap:break-word;overflow-wrap:break-word}
+        .pdf-doc th{background:#eaeaea;font-weight:700;font-size:13px}
+        .pdf-doc table.hourly th,.pdf-doc table.hourly td{padding:7px 2px;font-size:11px}
+        .pdf-doc table.hourly td.label-cell{text-align:left;padding-left:8px;font-size:12px}
+        .pdf-doc table.hourly th.label-cell{text-align:left;padding-left:8px;font-size:11px}
+        .pdf-doc table.hourly td.total-cell{font-size:15px;font-weight:800;background:#f5f5f5}
+        .pdf-doc table.hourly th.total-cell{background:#d9d9d9;font-size:12px}
 
-        .last-save-info { font-size: 13px; color: var(--text-muted); margin-top: 16px; text-align: right; }
+        .identity-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:12px 0 16px}
+        .identity-grid .field{display:flex;flex-direction:column;gap:4px}
+        .identity-grid .field label{font-size:13px;font-weight:500;color:var(--text-secondary)}
+        .identity-grid .field input{padding:6px 12px;border-radius:40px;border:1px solid var(--input-border);
+            background:var(--input-bg);color:var(--text-primary);font-size:14px;outline:none;width:100%}
+        .password-section{display:flex;align-items:center;gap:12px;margin:12px 0 16px;flex-wrap:wrap;
+            background:var(--badge-bg);padding:12px 16px;border-radius:16px;border:1px solid var(--border-color)}
+        .password-section label{font-weight:500;color:var(--text-secondary);margin-right:4px}
+        .password-section .pwd-display{font-family:monospace;font-size:16px;letter-spacing:1px;min-width:80px;
+            padding:4px 8px;background:var(--bg-body);border-radius:40px;border:1px solid var(--input-border)}
+        .password-section .toggle-pwd{background:transparent;border:none;cursor:pointer;color:var(--text-muted);
+            font-size:18px;padding:2px 8px}
+        .password-section .pwd-warning{font-size:11px;color:var(--text-muted)}
+        .last-save-info{font-size:13px;color:var(--text-muted);margin-top:16px;text-align:right}
+        .form-actions{display:flex;gap:12px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+        .form-actions button{padding:8px 24px;border-radius:40px;border:none;font-weight:600;font-size:14px;cursor:pointer}
+        .form-actions .btn-save-identity{background:var(--accent-rose);color:#fff}
+        .form-actions .btn-delete-user{background:var(--danger);color:#fff}
+        .form-actions .btn-print-pdf{background:#6c757d;color:#fff}
+        .empty-state{padding:30px;text-align:center;opacity:.6}
 
-        .form-actions {
-            display: flex;
-            gap: 12px;
-            justify-content: flex-end;
-            margin-top: 20px;
-            flex-wrap: wrap;
-        }
-        .form-actions button {
-            padding: 8px 24px;
-            border-radius: 40px;
-            border: none;
-            font-weight: 600;
-            font-size: 14px;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .form-actions .btn-save-identity { background: var(--accent-rose); color: #fff; }
-        .form-actions .btn-save-identity:hover { background: var(--danger-hover); }
-        .form-actions .btn-delete-user { background: var(--danger); color: #fff; }
-        .form-actions .btn-delete-user:hover { background: var(--danger-hover); }
+        .toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%) translateY(80px);
+            background:var(--toast-bg);color:var(--toast-text);padding:14px 32px;border-radius:60px;
+            font-weight:500;font-size:14px;box-shadow:0 8px 32px rgba(0,0,0,.2);opacity:0;
+            transition:.4s cubic-bezier(.22,1,.36,1);pointer-events:none;z-index:999;display:flex;
+            align-items:center;gap:12px;max-width:90vw;white-space:pre-line}
+        .toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+        .login-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);
+            backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;z-index:9999}
+        .login-overlay.hidden{opacity:0;pointer-events:none}
+        .login-box{background:var(--bg-card);border-radius:32px;padding:44px 40px;max-width:440px;width:92%;
+            box-shadow:0 20px 60px rgba(0,0,0,.3);border:1px solid var(--border-color)}
+        .login-box h2{font-size:26px;margin-bottom:6px;display:flex;align-items:center;gap:12px}
+        .login-box h2 i{color:var(--primary);background:var(--accent-rose-light);padding:10px;border-radius:20px}
+        .login-box .sub{color:var(--text-secondary);font-size:14px;margin-bottom:24px}
+        .login-box .form-group{margin-bottom:16px}
+        .login-box .form-group label{display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:4px}
+        .login-box .form-group input{width:100%;padding:14px 18px;border-radius:16px;border:1.5px solid var(--input-border);
+            background:var(--input-bg);color:var(--text-primary);font-size:15px;outline:none}
+        .login-box .btn-primary{width:100%;padding:16px;border:none;border-radius:16px;background:var(--primary);
+            color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+        .login-box .error-msg{color:var(--danger);font-size:14px;margin-top:6px;display:none}
 
-        .empty-state { padding: 30px; text-align: center; opacity: 0.6; }
-
-        .toast {
-            position: fixed;
-            bottom: 40px;
-            left: 50%;
-            transform: translateX(-50%) translateY(80px);
-            background: var(--toast-bg);
-            color: var(--toast-text);
-            padding: 14px 32px;
-            border-radius: 60px;
-            font-weight: 500;
-            font-size: 14px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
-            opacity: 0;
-            transition: 0.4s cubic-bezier(0.22,1,0.36,1);
-            pointer-events: none;
-            z-index: 999;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            border: 1px solid var(--border-color);
-        }
-        .toast.show { opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
-        .login-overlay {
-            position: fixed;
-            top:0; left:0; width:100%; height:100%;
-            background: rgba(0,0,0,0.5);
-            backdrop-filter: blur(8px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 9999;
-            transition: opacity 0.4s;
-        }
-        .login-overlay.hidden { opacity:0; pointer-events:none; }
-        .login-box {
-            background: var(--bg-card);
-            border-radius: 32px;
-            padding: 44px 40px;
-            max-width: 440px;
-            width: 92%;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            border: 1px solid var(--border-color);
-        }
-        .login-box h2 { font-size: 26px; margin-bottom: 6px; display: flex; align-items: center; gap: 12px; }
-        .login-box h2 i { color: var(--primary); background: var(--accent-rose-light); padding:10px; border-radius:20px; }
-        .login-box .sub { color: var(--text-secondary); font-size:14px; margin-bottom:24px; }
-        .login-box .form-group { margin-bottom:16px; }
-        .login-box .form-group label { display:block; font-size:13px; font-weight:500; color:var(--text-secondary); margin-bottom:4px; }
-        .login-box .form-group input {
-            width:100%; padding:14px 18px; border-radius:16px;
-            border:1.5px solid var(--input-border);
-            background:var(--input-bg);
-            color:var(--text-primary);
-            font-size:15px;
-            outline:none;
-            transition: border var(--transition), box-shadow var(--transition);
-        }
-        .login-box .form-group input:focus { border-color:var(--primary); box-shadow:0 0 0 4px rgba(74,144,226,0.15); }
-        .login-box .btn-primary {
-            width:100%; padding:16px; border:none; border-radius:16px;
-            background:var(--primary); color:#fff; font-weight:600; font-size:16px;
-            cursor:pointer; transition:0.2s;
-        }
-        .login-box .btn-primary:hover:not(:disabled) { background:var(--primary-hover); }
-        .login-box .btn-primary:disabled { opacity:0.6; cursor:not-allowed; }
-        .login-box .error-msg { color:var(--danger); font-size:14px; margin-top:6px; display:none; }
-
-        @media (max-width: 900px) {
-            .coord-layout { flex-direction: column; }
-            .sidebar { flex: none; max-height: 350px; position: static; }
-        }
-        @media (max-width: 600px) {
-            .app-header { padding:14px 16px; }
-            .brand { font-size:18px; }
-            .brand i { font-size:22px; padding:6px; }
-            .card { padding:16px; }
-            .login-box { padding:32px 24px; }
-            .sidebar { flex: none; max-height: 280px; }
-            .identity-grid { grid-template-columns: 1fr; }
-            .modal-box { padding:24px 20px; }
-        }
+        @media (max-width:900px){.coord-layout{flex-direction:column}.sidebar{flex:none;max-height:420px;position:static}}
+        @media (max-width:600px){.app-header{padding:14px 16px}.brand{font-size:18px}.card{padding:16px}
+            .login-box{padding:32px 24px}.pdf-preview-content{width:100%}}
     </style>
 </head>
 <body>
     <div class="app-container">
-
-        <!-- LOGIN OVERLAY -->
         <div class="login-overlay" id="loginOverlay">
             <div class="login-box">
                 <h2><i class="fas fa-users-cog"></i> Coordinateur</h2>
@@ -458,7 +237,6 @@
             </div>
         </div>
 
-        <!-- HEADER -->
         <header class="app-header">
             <div class="brand"><i class="fas fa-users-cog"></i><span>Coordinateur</span></div>
             <div class="header-actions">
@@ -468,7 +246,6 @@
             </div>
         </header>
 
-        <!-- SECTION COORDINATEUR -->
         <div id="coordSection" style="display:none;">
             <div class="card">
                 <div class="card-header">
@@ -480,50 +257,45 @@
                     </span>
                 </div>
                 <div class="coord-layout">
-                    <!-- Sidebar -->
                     <div class="sidebar" id="sidebar">
                         <h3><span>Utilisateurs</span> <span id="userCount">0</span></h3>
-                        <input type="text" class="search-input" id="searchInput" placeholder="🔍 Rechercher (nom ou IDNom)..." />
-                        <div id="userList">
-                            <div class="empty-state">Chargement…</div>
+                        <input type="text" class="search-input" id="searchInput" placeholder="🔍 Rechercher..." />
+
+                        <div class="section-title">
+                            <span>📋 Mes créations</span>
+                            <span class="count-pill" id="countMyCreates">0</span>
                         </div>
+                        <div id="userListMine"><div class="empty-state">Chargement…</div></div>
+
+                        <div class="section-title">
+                            <span>📥 Auto-inscrits</span>
+                            <span class="count-pill" id="countAuto">0</span>
+                        </div>
+                        <div id="userListAuto"><div class="empty-state">Chargement…</div></div>
                     </div>
-                    <!-- Main panel -->
                     <div class="main-panel" id="mainPanel">
                         <div class="card" style="box-shadow:none;border:1px solid var(--border-color);">
-                            <div id="userFormContainer">
-                                <div class="empty-state">Sélectionnez un utilisateur dans la liste de gauche</div>
-                            </div>
+                            <div id="userFormContainer"><div class="empty-state">Sélectionnez un utilisateur</div></div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- MODALE CRÉATION MANUELLE -->
         <div class="modal-overlay" id="userModal">
             <div class="modal-box">
                 <h2><i class="fas fa-user-plus"></i> Créer un nouvel utilisateur</h2>
-                <div class="form-group">
-                    <label>Nom <span style="color:var(--danger);">*</span></label>
-                    <input type="text" id="modalNom" placeholder="Dupont" />
-                </div>
-                <div class="form-group">
-                    <label>Prénom</label>
-                    <input type="text" id="modalPrenom" placeholder="Jean" />
-                </div>
-                <div class="form-group">
-                    <label>Établissement</label>
-                    <input type="text" id="modalEtablissement" placeholder="Lycée Victor Hugo" />
-                </div>
-                <div class="form-group">
-                    <label>Téléphone</label>
-                    <input type="text" id="modalTelephone" placeholder="06 12 34 56 78" />
-                </div>
+                <div class="form-group"><label>Nom *</label><input type="text" id="modalNom" placeholder="Dupont" /></div>
+                <div class="form-group"><label>Prénom</label><input type="text" id="modalPrenom" placeholder="Jean" /></div>
+                <div class="form-group"><label>Régionale</label><input type="text" id="modalRegionale" placeholder="Ex: Casablanca-Settat" /></div>
+                <div class="form-group"><label>Province</label><input type="text" id="modalProvince" placeholder="Ex: Casablanca" /></div>
+                <div class="form-group"><label>Téléphone</label><input type="text" id="modalTelephone" placeholder="06 12 34 56 78" /></div>
                 <div class="form-group">
                     <label>Mot de passe</label>
-                    <input type="text" id="modalPassword" placeholder="Laissez vide pour génération automatique (8 caractères alphanumériques)" />
-                    <div class="password-hint">Si vide, un mot de passe alphanumérique de 8 caractères sera généré.</div>
+                    <input type="text" id="modalPassword" placeholder="Laissez vide pour auto-génération (AB1234)" maxlength="6" />
+                    <div class="password-hint">
+                        Format : <strong>2 MAJUSCULES + 4 chiffres</strong> (ex: AB1234) — ou laissez vide pour auto-génération.
+                    </div>
                 </div>
                 <div class="modal-actions">
                     <button class="btn-cancel" id="btnModalCancel">Annuler</button>
@@ -532,219 +304,279 @@
             </div>
         </div>
 
-        <!-- MODALE IMPORTATION EXCEL -->
         <div class="modal-overlay" id="importModal">
             <div class="modal-box">
-                <h2><i class="fas fa-file-import"></i> Importer des utilisateurs depuis Excel</h2>
-                <p style="color:var(--text-secondary); font-size:14px; margin-bottom:16px;">
-                    Colonnes attendues : <strong>Nom, Prénom, Téléphone, Établissement</strong>.<br>
-                    Les mots de passe seront générés automatiquement (8 caractères alphanumériques).
-                </p>
+                <h2><i class="fas fa-file-import"></i> Importer depuis Excel / TXT / CSV</h2>
+
+                <div class="import-info-panel">
+                    <div class="info-title">
+                        <i class="fas fa-info-circle"></i>
+                        <span>Schéma attendu du fichier</span>
+                    </div>
+                    <div class="format-block">
+                        <div class="format-header">
+                            <span class="badge">📊 EXCEL / CSV</span>
+                            <span>Colonnes requises</span>
+                        </div>
+                        <div class="columns-list">
+                            <span class="col-chip required">Nom</span>
+                            <span class="col-chip">Prénom</span>
+                            <span class="col-chip required">Téléphone</span>
+                            <span class="col-chip">Régionale</span>
+                            <span class="col-chip">Province</span>
+                        </div>
+                        <div class="sep-info">
+                            💡 Le fichier doit contenir une ligne d'en-tête (Nom, Prénom, Téléphone, Régionale, Province).
+                        </div>
+                    </div>
+                    <div class="format-block">
+                        <div class="format-header">
+                            <span class="badge txt">📄 TXT</span>
+                            <span>Schéma avec séparateur</span>
+                        </div>
+                        <div class="sep-info" style="margin-top:0;">
+                            Vous pouvez aussi importer un fichier <strong>.txt</strong> avec les colonnes séparées par
+                            <strong>;</strong> ou <strong>,</strong> ou <strong>TAB</strong> ou <strong>|</strong> :
+                        </div>
+                        <div class="example-box">Nom;Prénom;Téléphone;Régionale;Province
+Dupont;Jean;0612345678;Casablanca-Settat;Casablanca
+Martin;Marie;0698765432;Rabat-Salé;Rabat
+Benali;Ahmed;0655443322;Marrakech-Safi;Marrakech</div>
+                    </div>
+                    <div class="legend">
+                        <strong>*</strong> Les colonnes <strong>Nom</strong> et <strong>Téléphone</strong> sont obligatoires.
+                        Le téléphone doit contenir exactement <strong>10 chiffres</strong>.
+                        Le séparateur est <strong>détecté automatiquement</strong>.
+                        Le mot de passe est <strong>auto-généré</strong> (2 MAJUSCULES + 4 chiffres).
+                    </div>
+                </div>
+
                 <div class="file-drop-area" id="fileDropArea">
-                    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" />
-                    <div class="file-label"><i class="fas fa-cloud-upload-alt fa-2x"></i><br />Cliquez ou glissez-déposez votre fichier</div>
+                    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.txt,.tsv" />
+                    <div class="file-label">
+                        <i class="fas fa-cloud-upload-alt fa-2x"></i><br />
+                        <span style="font-weight:600;">Cliquez ou glissez-déposez votre fichier</span><br />
+                        <span style="font-size:12px;opacity:.7;">Formats acceptés : .xlsx, .xls, .csv, .txt, .tsv</span>
+                    </div>
                     <div class="file-name" id="fileName"></div>
                 </div>
-                <div style="margin: 12px 0; display: flex; gap: 12px; flex-wrap: wrap;">
+
+                <div style="margin:12px 0;display:flex;gap:12px;flex-wrap:wrap;">
                     <button class="btn-submit" id="importPreviewBtn" style="flex:1;">📋 Prévisualiser</button>
-                    <button class="btn-submit" id="importConfirmBtn" style="flex:2; background:var(--success);">✅ Importer tout</button>
+                    <button class="btn-submit" id="importConfirmBtn" style="flex:2;background:var(--success);">✅ Importer tout</button>
                 </div>
-                <div id="importPreviewContainer" style="max-height:200px; overflow-y:auto; margin-top:12px; background:var(--bg-body); border-radius:12px; padding:8px; display:none;">
-                    <!-- Prévisualisation dynamique -->
-                </div>
-                <div class="modal-actions">
-                    <button class="btn-cancel" id="btnImportCancel">Fermer</button>
-                </div>
+                <div id="importPreviewContainer" style="max-height:200px;overflow-y:auto;margin-top:12px;background:var(--bg-body);border-radius:12px;padding:8px;display:none;"></div>
+                <div class="modal-actions"><button class="btn-cancel" id="btnImportCancel">Fermer</button></div>
             </div>
         </div>
 
-        <!-- TOAST -->
         <div class="toast" id="toast"><i class="fas fa-check-circle"></i><span id="toastMessage">Action réussie</span></div>
     </div>
 
     <script>
         (function() {
             'use strict';
+            const SUPABASE_URL = 'https://kvdcvltjpckcekgfjcfh.supabase.co';
+            const SUPABASE_KEY = 'sb_publishable_XlCTC4kbgnOQjWYE8Lv1SQ_c5v1HGcY';
+            const RESOLVE_ORPHAN_URL = `${SUPABASE_URL}/functions/v1/resolve-orphan`;
 
-            // ============================================================
-            // CONFIGURATION SUPABASE
-            // ============================================================
-            const SUPABASE_URL = 'https://jdyskzaxiwxndrneeucs.supabase.co';
-            const SUPABASE_KEY = 'sb_publishable_NFdEqqP-TgsAWVo-A7YksA_qB6ZwZxu';
-
-            console.log('📋 Coordinateur – import Excel, IDNom unique, mot de passe 8 caractères alphanumériques');
-            if (window.location.protocol === 'file:') {
-                alert('⚠️ Attention : ouverture en file:// – CORS bloquera les requêtes.\n' +
-                    'Utilisez un serveur HTTP (Live Server, GitHub Pages, etc.)');
-            }
-
-            if (typeof window.supabase === 'undefined') {
-                console.error('❌ Supabase SDK non chargé.');
-                document.getElementById('loginSub').textContent = 'Erreur : SDK introuvable.';
-                return;
-            }
+            if (typeof window.supabase === 'undefined') { document.getElementById('loginSub').textContent='Erreur : SDK introuvable.'; return; }
             const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-            console.log('✅ Supabase initialisé.');
-
-            // ============================================================
-            // UTILITAIRES
-            // ============================================================
             const $ = id => document.getElementById(id);
 
-            function showToast(msg, icon = 'fa-check-circle', dur = 3000) {
+            function showToast(msg,icon='fa-check-circle',dur=3000){
                 const toast = $('toast');
-                const msgEl = $('toastMessage');
-                msgEl.textContent = msg;
+                $('toastMessage').textContent = msg;
                 toast.querySelector('i').className = 'fas ' + icon;
                 toast.classList.add('show');
                 clearTimeout(window._toastTimer);
-                window._toastTimer = setTimeout(() => toast.classList.remove('show'), dur);
+                window._toastTimer = setTimeout(()=>toast.classList.remove('show'),dur);
+            }
+            function escapeHtml(str){ if(!str) return ''; const d=document.createElement('div'); d.textContent=str; return d.innerHTML; }
+            function formatTimestamp(ts){
+                if(!ts) return '—';
+                try { const d = ts.toDate ? ts.toDate() : new Date(ts);
+                    return d.toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+                } catch(_){ return '—'; }
+            }
+            function generatePassword(){
+                const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ', D='0123456789';
+                let p=''; for(let i=0;i<2;i++) p+=L.charAt(Math.floor(Math.random()*L.length));
+                for(let i=0;i<4;i++) p+=D.charAt(Math.floor(Math.random()*D.length));
+                return p;
+            }
+            function isValidPasswordFormat(pwd){ return /^[A-Z]{2}[0-9]{4}$/.test(pwd); }
+            function normalizePhone(input){
+                if(input===null||input===undefined) return '';
+                let p=String(input).replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/[\s\-\.\(\)]/g,'').replace(/^\+33/,'0').replace(/\D/g,'');
+                if(/^[1-9][0-9]{8}$/.test(p)) p='0'+p;
+                return p;
+            }
+            function cleanText(text){
+                if(!text) return '';
+                if(text.charCodeAt(0)===0xFEFF) text=text.slice(1);
+                return text.replace(/[\u200B-\u200D\uFEFF]/g,'');
             }
 
-            function escapeHtml(str) {
-                if (!str) return '';
-                const d = document.createElement('div');
-                d.textContent = str;
-                return d.innerHTML;
-            }
-
-            function formatTimestamp(ts) {
-                if (!ts) return '—';
+            // 🔒 VERROUILLAGE INSTANTANÉ — Coordinateurs
+            async function isAppLocked() {
                 try {
-                    const d = ts.toDate ? ts.toDate() : new Date(ts);
-                    return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric',
-                        hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                } catch (_) { return '—'; }
+                    const { data } = await supabase.from('settings').select('value').eq('key','coordinators_locked').maybeSingle();
+                    return data?.value === 'true';
+                } catch (_) { return false; }
+            }
+            let _lockChannel = null;
+            function subscribeToLock() {
+                if (_lockChannel) { supabase.removeChannel(_lockChannel); _lockChannel = null; }
+                _lockChannel = supabase.channel('settings-lock-coordinators')
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, async (payload) => {
+                        const key = payload.new?.key || payload.old?.key;
+                        if (key !== 'coordinators_locked') return;
+                        const locked = (payload.new?.value === 'true');
+                        if (locked && currentUser) {
+                            await supabase.auth.signOut();
+                            showToast('🔒 Votre accès a été verrouillé par l\'administrateur.', 'fa-lock', 8000);
+                        }
+                    }).subscribe();
+            }
+            function unsubscribeLock() {
+                if (_lockChannel) { supabase.removeChannel(_lockChannel); _lockChannel = null; }
             }
 
             // ============================================================
-            // GÉNÉRATION DE MOT DE PASSE ALPHANUMÉRIQUE DE 8 CARACTÈRES
+            // ✅ Création utilisateur avec nettoyage d'orphelin Auth
             // ============================================================
-            function generatePassword() {
-                const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-                let pwd = '';
-                for (let i = 0; i < 8; i++) {
-                    pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+            async function createUserWithOrphanCleanup(email, password, displayName) {
+                console.log('🚀 signUp appelé :', { email, displayName });
+                let { data, error } = await supabase.auth.signUp({
+                    email, password,
+                    options: { data: { role: 'user', display_name: displayName } }
+                });
+                console.log('📦 signUp réponse :', { data, error });
+
+                if (!error && data?.user?.id) return { success: true, userId: data.user.id };
+
+                if (!error && data?.user && !data.user.id) {
+                    return { success: false, error: 'signUp a réussi mais user.id=NULL. ➜ Va dans Supabase → Authentication → Providers → Email → désactive "Confirm email".' };
                 }
-                return pwd;
+
+                if (error && /already registered|already exists|user_already_exists/i.test(error.message)) {
+                    console.warn(`🧹 Orphelin Auth détecté pour ${email}, nettoyage...`);
+                    try {
+                        const resp = await fetch(RESOLVE_ORPHAN_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ email, action: 'delete' })
+                        });
+                        const txt = await resp.text();
+                        console.log('🧹 resolve-orphan réponse :', resp.status, txt);
+                        if (!resp.ok) throw new Error(`Edge Function ${resp.status}: ${txt}`);
+
+                        const retry = await supabase.auth.signUp({
+                            email, password,
+                            options: { data: { role: 'user', display_name: displayName } }
+                        });
+                        console.log('🔁 Retry signUp :', retry);
+                        if (retry.error) throw retry.error;
+                        if (!retry.data?.user?.id) throw new Error('Retry : user.id NULL (Confirm email activé ?)');
+                        return { success: true, userId: retry.data.user.id, orphanCleaned: true };
+                    } catch (cleanupError) {
+                        return { success: false, error: `Orphelin non nettoyé : ${cleanupError.message}` };
+                    }
+                }
+
+                return { success: false, error: error ? error.message : 'Erreur inconnue' };
             }
 
-            // ============================================================
-            // THÈME
-            // ============================================================
-            (function initTheme() {
-                const toggle = $('themeToggle');
-                const icon = $('themeIcon');
-                const label = $('themeLabel');
-                let dark = localStorage.getItem('electoral-theme') === 'dark';
-                if (dark) document.body.classList.add('dark-mode');
+            // ✅ Supprime aussi le compte Auth (sinon "already registered" à la recréation)
+            async function deleteAuthUserByEmail(email) {
+                if (!email) return { ok: false, reason: 'no email' };
+                try {
+                    const resp = await fetch(RESOLVE_ORPHAN_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email, action: 'delete' })
+                    });
+                    const txt = await resp.text();
+                    console.log('🧹 deleteAuthUser:', resp.status, txt);
+                    return { ok: resp.ok, status: resp.status };
+                } catch (e) {
+                    console.warn('Erreur deleteAuthUser:', e);
+                    return { ok: false, reason: e.message };
+                }
+            }
 
-                function apply() {
-                    document.body.classList.toggle('dark-mode', dark);
-                    icon.className = dark ? 'fas fa-sun' : 'fas fa-moon';
-                    label.textContent = dark ? 'Clair' : 'Sombre';
-                    localStorage.setItem('electoral-theme', dark ? 'dark' : 'light');
+            (function initTheme(){
+                const toggle=$('themeToggle'),icon=$('themeIcon'),label=$('themeLabel');
+                let dark = localStorage.getItem('electoral-theme')==='dark';
+                function apply(){
+                    document.body.classList.toggle('dark-mode',dark);
+                    icon.className = dark?'fas fa-sun':'fas fa-moon';
+                    label.textContent = dark?'Clair':'Sombre';
+                    localStorage.setItem('electoral-theme', dark?'dark':'light');
                 }
                 apply();
-                toggle.addEventListener('click', () => { dark = !dark; apply(); });
+                toggle.addEventListener('click',()=>{dark=!dark;apply();});
             })();
 
-            // ============================================================
-            // ÉTAT
-            // ============================================================
-            let currentUser = null;
-            let users = [];
-            let selectedUserId = null;
-            let importData = [];
+            let currentUser=null;
+            let usersMine=[];
+            let usersAuto=[];
+            let allUsers=[];
+            let selectedUserId=null, importData=[];
 
-            // ============================================================
-            // AUTH
-            // ============================================================
-            document.addEventListener('DOMContentLoaded', function() {
-                const loginBtn = $('loginBtn');
-                const logoutBtn = $('logoutBtn');
-
-                loginBtn.addEventListener('click', async function(e) {
+            document.addEventListener('DOMContentLoaded',()=>{
+                $('loginBtn').addEventListener('click', async function(e){
                     e.preventDefault();
-                    const email = $('loginEmail').value.trim();
-                    const password = $('loginPassword').value.trim();
-                    $('loginError').style.display = 'none';
-                    if (!email || !password) {
-                        $('loginError').textContent = 'Remplissez tous les champs.';
-                        $('loginError').style.display = 'block';
-                        return;
-                    }
-                    this.disabled = true;
-                    this.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                    const email=$('loginEmail').value.trim(), password=$('loginPassword').value.trim();
+                    $('loginError').style.display='none';
+                    if(!email||!password){ $('loginError').textContent='Remplissez tout'; $('loginError').style.display='block'; return; }
+                    this.disabled=true; this.innerHTML='<i class="fas fa-spinner fa-spin"></i>';
                     try {
-                        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+                        const { error } = await supabase.auth.signInWithPassword({ email, password });
                         if (error) throw error;
                         showToast('Bienvenue ' + email);
                     } catch (err) {
-                        let msg = err.message;
-                        if (msg.includes('Email not confirmed')) {
-                            msg = 'Veuillez confirmer votre email (un lien vous a été envoyé).';
-                        }
-                        $('loginError').textContent = 'Erreur : ' + msg;
+                        $('loginError').textContent = 'Erreur : ' + err.message;
                         $('loginError').style.display = 'block';
-                    } finally {
-                        this.disabled = false;
-                        this.innerHTML = '<i class="fas fa-sign-in-alt"></i> Se connecter';
-                    }
+                    } finally { this.disabled=false; this.innerHTML='<i class="fas fa-sign-in-alt"></i> Se connecter'; }
                 });
-
-                logoutBtn.addEventListener('click', async () => {
+                $('logoutBtn').addEventListener('click', async ()=>{
                     await supabase.auth.signOut();
-                    showToast('Déconnecté', 'fa-info-circle');
+                    showToast('Déconnecté','fa-info-circle');
                 });
-
                 initAuthObserver();
-                console.log('✅ Écouteurs attachés.');
             });
 
-            function initAuthObserver() {
+            function initAuthObserver(){
                 supabase.auth.onAuthStateChange(async (event, session) => {
-                    console.log('🔄 Auth event:', event, session?.user?.email || 'null');
                     const user = session?.user;
                     if (user) {
                         try {
-                            const { data, error } = await supabase.from('users').select('role').eq('id', user.id).single();
-                            if (error) {
-                                console.warn('Erreur récupération rôle:', error);
-                                currentUser = { uid: user.id, email: user.email, role: 'user' };
-                            } else {
-                                currentUser = { uid: user.id, email: user.email, role: data?.role || 'user' };
-                            }
-                            if (currentUser.role !== 'supervisor' && currentUser.role !== 'admin') {
-                                showToast('Accès réservé aux coordinateurs.', 'fa-info-circle', 3000);
+                            // 🔒 Vérifier le verrou AVANT tout
+                            if (await isAppLocked()) {
                                 await supabase.auth.signOut();
-                                currentUser = null;
-                                $('loginOverlay').classList.remove('hidden');
-                                $('coordSection').style.display = 'none';
-                                $('userEmailDisplay').textContent = 'Invité';
-                                $('roleBadge').textContent = '';
+                                showToast('🔒 L\'accès Coordinateur est actuellement verrouillé par l\'administrateur.', 'fa-lock', 6000);
                                 return;
                             }
-                            console.log('👤 Coordinateur connecté :', currentUser);
+                            const { data } = await supabase.from('users').select('role').eq('id', user.id).single();
+                            currentUser = { uid: user.id, email: user.email, role: data?.role || 'user' };
+                            if (currentUser.role !== 'supervisor' && currentUser.role !== 'admin') {
+                                await supabase.auth.signOut();
+                                showToast('Accès réservé aux coordinateurs.','fa-info-circle');
+                                return;
+                            }
                             $('loginOverlay').classList.add('hidden');
                             $('coordSection').style.display = 'block';
                             $('userEmailDisplay').textContent = currentUser.email;
                             $('roleBadge').textContent = ' (Coordinateur)';
                             $('roleBadge').className = 'role-supervisor';
                             await loadData();
-                        } catch (err) {
-                            console.error('Erreur dans onAuthStateChange:', err);
-                            currentUser = { uid: user.id, email: user.email, role: 'user' };
-                            showToast('Erreur de rôle, redirection…', 'fa-exclamation-circle');
-                            await supabase.auth.signOut();
-                            currentUser = null;
-                            $('loginOverlay').classList.remove('hidden');
-                            $('coordSection').style.display = 'none';
-                            $('userEmailDisplay').textContent = 'Invité';
-                            $('roleBadge').textContent = '';
-                        }
+                            subscribeToLock();
+                        } catch(err) { console.error(err); await supabase.auth.signOut(); }
                     } else {
                         currentUser = null;
+                        unsubscribeLock();
                         $('loginOverlay').classList.remove('hidden');
                         $('coordSection').style.display = 'none';
                         $('userEmailDisplay').textContent = 'Invité';
@@ -753,642 +585,666 @@
                 });
             }
 
-            // ============================================================
-            // CHARGEMENT DES DONNÉES
-            // ============================================================
-            async function loadData() {
+            // ✅ GARDE-FOU SESSION dans loadData
+            async function loadData(){
+                if (!currentUser || !currentUser.uid) {
+                    console.warn('⚠️ loadData ignoré : pas de session active');
+                    return;
+                }
                 try {
-                    const { data: usersData, error: usersError } = await supabase
-                        .from('users')
-                        .select('*')
-                        .eq('role', 'user')
+                    const { data: mineData, error: err1 } = await supabase.from('users')
+                        .select('*').eq('role','user').eq('created_by', currentUser.uid)
                         .order('display_name');
-                    if (usersError) throw usersError;
-                    users = usersData || [];
+                    if (err1) throw err1;
+                    usersMine = mineData || [];
 
-                    renderSidebar(users);
+                    const { data: autoData, error: err2 } = await supabase.from('users')
+                        .select('*').eq('role','user').is('created_by', null)
+                        .order('display_name');
+                    if (err2) throw err2;
+                    usersAuto = autoData || [];
 
-                    if (selectedUserId && users.some(u => u.id === selectedUserId)) {
-                        selectUser(selectedUserId);
-                    } else if (users.length > 0) {
-                        selectUser(users[0].id);
-                    } else {
-                        document.getElementById('userFormContainer').innerHTML =
-                            '<div class="empty-state">Aucun utilisateur. Créez-en un ou importez-en.</div>';
-                    }
-                } catch (e) {
-                    console.error('loadData error:', e);
-                    showToast('Erreur chargement : ' + e.message, 'fa-exclamation-circle');
-                }
+                    const seen = new Set();
+                    allUsers = [];
+                    [...usersMine, ...usersAuto].forEach(u=>{
+                        if (!seen.has(u.id)) { seen.add(u.id); allUsers.push(u); }
+                    });
+
+                    renderSidebar();
+                    if (selectedUserId && allUsers.some(u=>u.id===selectedUserId)) selectUser(selectedUserId);
+                    else if (allUsers.length>0) selectUser(allUsers[0].id);
+                    else document.getElementById('userFormContainer').innerHTML = '<div class="empty-state">Aucun utilisateur.</div>';
+                } catch(e) { console.error(e); showToast('Erreur chargement : ' + e.message,'fa-exclamation-circle'); }
             }
 
-            // ============================================================
-            // SIDEBAR
-            // ============================================================
-            function renderSidebar(users) {
-                const userList = $('userList');
-                const userCount = $('userCount');
-                if (!userList || !userCount) return;
+            function renderSidebar(){
+                const term = ($('searchInput')?.value || '').toLowerCase();
+                const filter = u => ((u.display_name||'')+' '+(u.idnom||'')+' '+(u.email||'')).toLowerCase().includes(term);
 
-                if (!users || users.length === 0) {
-                    userList.innerHTML = '<div class="empty-state">Aucun utilisateur</div>';
-                    userCount.textContent = '0';
-                    return;
-                }
+                const filteredMine = usersMine.filter(filter);
+                const filteredAuto = usersAuto.filter(filter);
 
-                userCount.textContent = users.length;
-                const searchTerm = document.getElementById('searchInput')?.value?.toLowerCase() || '';
-                const filtered = users.filter(u => {
-                    const name = (u.display_name || u.idnom || u.email || '').toLowerCase();
-                    return name.includes(searchTerm);
-                });
+                $('countMyCreates').textContent = usersMine.length;
+                $('countAuto').textContent = usersAuto.length;
+                $('userCount').textContent = allUsers.length;
 
+                $('userListMine').innerHTML = renderList(filteredMine, false) ||
+                    '<div class="empty-state" style="padding:14px;font-size:13px;">Aucune création</div>';
+                $('userListAuto').innerHTML = renderList(filteredAuto, true) ||
+                    '<div class="empty-state" style="padding:14px;font-size:13px;">Aucun auto-inscrit</div>';
+            }
+
+            function renderList(list, isAuto){
+                if (!list || list.length === 0) return '';
                 let html = '';
-                filtered.forEach(u => {
-                    const hasIdentity = u.display_name && u.prenom && u.idnom && u.etablissement && u.telephone;
-                    const statusClass = hasIdentity ? 'valid' : 'invalid';
-                    const displayName = u.display_name || u.idnom || u.email || 'Sans nom';
-                    const activeClass = (selectedUserId === u.id) ? 'active' : '';
+                list.forEach(u=>{
+                    const hasIdentity = u.display_name && u.prenom && u.idnom && u.regionale && u.province && u.telephone;
+                    const cls = hasIdentity ? 'valid' : 'invalid';
+                    const active = selectedUserId === u.id ? 'active' : '';
                     html += `
-                        <div class="user-item ${activeClass}" data-id="${u.id}" onclick="selectUser('${u.id}')">
-                            <span class="status-dot ${statusClass}"></span>
+                        <div class="user-item ${active}" data-id="${u.id}" onclick="selectUser('${u.id}')">
+                            <span class="status-dot ${cls}"></span>
                             <div class="user-info">
-                                <div class="user-name">${escapeHtml(displayName)}</div>
-                                <div class="user-idnom">${escapeHtml(u.idnom || '')}</div>
+                                <div class="user-name">${escapeHtml(u.display_name || u.idnom || u.email || 'Sans nom')}</div>
+                                <div class="user-idnom">${escapeHtml(u.idnom || u.telephone || '')}</div>
                             </div>
+                            ${isAuto ? '<span class="badge-auto">auto</span>' : ''}
                             <span class="badge-role">${escapeHtml(u.role)}</span>
-                        </div>
-                    `;
+                        </div>`;
                 });
-                userList.innerHTML = html;
+                return html;
             }
 
-            // Recherche en temps réel
-            document.addEventListener('DOMContentLoaded', function() {
-                const searchInput = document.getElementById('searchInput');
-                if (searchInput) {
-                    searchInput.addEventListener('input', function() {
-                        renderSidebar(users);
-                    });
-                }
-            });
+            $('searchInput').addEventListener('input', () => renderSidebar());
 
-            // ============================================================
-            // GÉNÉRATION IDNOM (numéro + nom)
-            // ============================================================
-            function generateIdNom(nom) {
-                const sameNameUsers = users.filter(u => u.display_name && u.display_name.toLowerCase() === nom.toLowerCase());
-                let maxNum = 0;
-                sameNameUsers.forEach(u => {
-                    if (u.idnom) {
-                        const match = u.idnom.match(/^(\d+)/);
-                        if (match) {
-                            const num = parseInt(match[1], 10);
-                            if (num > maxNum) maxNum = num;
-                        }
-                    }
-                });
-                const nextNum = maxNum + 1;
-                if (nextNum > 40000) {
-                    throw new Error('Le nombre maximal d\'utilisateurs pour ce nom est atteint (40000).');
-                }
-                return nextNum + nom.toLowerCase();
+            function generateIdNom(nom){
+                const same = allUsers.filter(u=>u.display_name && u.display_name.toLowerCase()===nom.toLowerCase());
+                let maxNum=0;
+                same.forEach(u=>{ if(u.idnom){ const m=u.idnom.match(/^(\d+)/); if(m) maxNum=Math.max(maxNum,parseInt(m[1],10)); } });
+                const next = maxNum+1;
+                if (next > 40000) throw new Error('Max atteint (40000).');
+                return next + nom.toLowerCase();
             }
 
-            // ============================================================
-            // CRÉATION MANUELLE
-            // ============================================================
-            const modal = document.getElementById('userModal');
-            const btnOpen = document.getElementById('btnOpenModal');
-            const btnCancel = document.getElementById('btnModalCancel');
-            const btnSubmit = document.getElementById('btnModalSubmit');
-
-            btnOpen.addEventListener('click', () => {
+            const modal = $('userModal');
+            $('btnOpenModal').addEventListener('click',()=>{
                 modal.classList.add('show');
-                document.getElementById('modalNom').value = '';
-                document.getElementById('modalPrenom').value = '';
-                document.getElementById('modalEtablissement').value = '';
-                document.getElementById('modalTelephone').value = '';
-                document.getElementById('modalPassword').value = '';
+                ['modalNom','modalPrenom','modalRegionale','modalProvince','modalTelephone','modalPassword'].forEach(id=>$(id).value='');
             });
+            $('btnModalCancel').addEventListener('click',()=>modal.classList.remove('show'));
+            modal.addEventListener('click',e=>{ if(e.target===modal) modal.classList.remove('show'); });
 
-            btnCancel.addEventListener('click', () => modal.classList.remove('show'));
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) modal.classList.remove('show');
-            });
-
-            btnSubmit.addEventListener('click', async function() {
-                const display_name = document.getElementById('modalNom').value.trim();
-                const prenom = document.getElementById('modalPrenom').value.trim();
-                const etablissement = document.getElementById('modalEtablissement').value.trim();
-                const telephone = document.getElementById('modalTelephone').value.trim();
-                let password = document.getElementById('modalPassword').value.trim();
-
-                if (!display_name) {
-                    showToast('Le nom est requis.', 'fa-info-circle');
+            // ✅ GARDE-FOU SESSION dans btnModalSubmit
+            $('btnModalSubmit').addEventListener('click', async function(){
+                if (!currentUser || !currentUser.uid) {
+                    showToast('❌ Session expirée. Reconnectez-vous avant de créer un utilisateur.', 'fa-exclamation-circle', 5000);
                     return;
                 }
-
+                const display_name = $('modalNom').value.trim();
+                const prenom = $('modalPrenom').value.trim();
+                const regionale = $('modalRegionale').value.trim();
+                const province = $('modalProvince').value.trim();
+                const telephone = normalizePhone($('modalTelephone').value);
+                let password = $('modalPassword').value.trim().toUpperCase();
+                if (!display_name) { showToast('Nom requis.','fa-info-circle'); return; }
                 let idnom;
-                try {
-                    idnom = generateIdNom(display_name);
-                } catch (e) {
-                    showToast(e.message, 'fa-exclamation-circle');
+                try { idnom = generateIdNom(display_name); } catch(e) { showToast(e.message,'fa-exclamation-circle'); return; }
+                const { data: existing } = await supabase.from('users').select('id').eq('idnom', idnom).maybeSingle();
+                if (existing) { showToast('Conflit, réessayez.','fa-exclamation-circle'); return; }
+
+                if (!password) { password = generatePassword(); }
+                else if (!isValidPasswordFormat(password)) {
+                    showToast('Format mot de passe : 2 MAJUSCULES + 4 chiffres (ex: AB1234)','fa-exclamation-circle',4000);
                     return;
                 }
 
-                const { data: existing, error: checkError } = await supabase
-                    .from('users')
-                    .select('id')
-                    .eq('idnom', idnom)
-                    .maybeSingle();
-                if (checkError) {
-                    showToast('Erreur de vérification : ' + checkError.message, 'fa-exclamation-circle');
-                    return;
-                }
-                if (existing) {
-                    showToast('Un conflit est survenu, veuillez réessayer.', 'fa-exclamation-circle');
-                    return;
+                if (telephone) {
+                    const { data: phoneDup } = await supabase.from('users').select('id').eq('telephone', telephone).maybeSingle();
+                    if (phoneDup) { showToast('Ce téléphone est déjà utilisé.','fa-exclamation-circle'); return; }
                 }
 
-                if (!password) {
-                    password = generatePassword();
-                }
-                // Vérification minimale (si l'utilisateur a saisi un mot de passe trop court, on le force)
-                if (password.length < 6) {
-                    showToast('Le mot de passe doit faire au moins 6 caractères.', 'fa-info-circle');
-                    return;
-                }
                 const email = idnom + '@voting.local';
+                this.disabled = true; this.textContent = '⏳';
+
+                const result = await createUserWithOrphanCleanup(email, password, display_name);
+                if (!result.success) {
+                    showToast('❌ Erreur : ' + result.error,'fa-exclamation-circle',8000);
+                    this.disabled = false; this.textContent = "Créer l'utilisateur";
+                    return;
+                }
 
                 try {
-                    const { data: authData, error: authError } = await supabase.auth.signUp({
-                        email: email,
-                        password: password,
-                        options: { data: { role: 'user', display_name: display_name } }
+                    const { error: insertError } = await supabase.from('users').insert({
+                        id: result.userId, idnom, display_name,
+                        prenom: prenom || null,
+                        regionale: regionale || null,
+                        province: province || null,
+                        telephone: telephone || null, email, role: 'user', password_plain: password,
+                        locked: false, validated: false,
+                        created_by: currentUser.uid
                     });
-                    if (authError) throw authError;
-
-                    if (!authData.user) {
-                        showToast('Erreur : aucun utilisateur créé.', 'fa-exclamation-circle');
-                        return;
-                    }
-
-                    const { error: insertError } = await supabase
-                        .from('users')
-                        .insert({
-                            id: authData.user.id,
-                            idnom: idnom,
-                            display_name: display_name,
-                            prenom: prenom || null,
-                            etablissement: etablissement || null,
-                            telephone: telephone || null,
-                            email: email,
-                            role: 'user',
-                            password_plain: password
-                        });
                     if (insertError) throw insertError;
-
-                    showToast(`✅ Utilisateur ${display_name} créé !\nIDNom: ${idnom}\nMot de passe: ${password}`, 'fa-check', 5000);
+                    const extra = result.orphanCleaned ? ' (orphelin nettoyé)' : '';
+                    showToast(`✅ ${display_name} créé !${extra}\nIDNom: ${idnom}\nMdp: ${password}`, 'fa-check', 5000);
                     modal.classList.remove('show');
                     await loadData();
-                } catch (e) {
-                    console.error('Erreur création utilisateur:', e);
-                    showToast('❌ Erreur : ' + e.message, 'fa-exclamation-circle');
+                } catch(e) {
+                    showToast('❌ Erreur insertion : ' + e.message,'fa-exclamation-circle', 8000);
+                } finally {
+                    this.disabled = false; this.textContent = "Créer l'utilisateur";
                 }
             });
 
-            // ============================================================
-            // MODALE IMPORTATION
-            // ============================================================
-            const importModal = document.getElementById('importModal');
-            const btnImport = document.getElementById('btnImportModal');
-            const btnImportCancel = document.getElementById('btnImportCancel');
-            const fileInput = document.getElementById('fileInput');
-            const fileDropArea = document.getElementById('fileDropArea');
-            const fileName = document.getElementById('fileName');
-            const importPreviewBtn = document.getElementById('importPreviewBtn');
-            const importConfirmBtn = document.getElementById('importConfirmBtn');
-            const importPreviewContainer = document.getElementById('importPreviewContainer');
-
-            btnImport.addEventListener('click', () => {
+            const importModal = $('importModal');
+            $('btnImportModal').addEventListener('click',()=>{
                 importModal.classList.add('show');
-                importData = [];
-                fileName.textContent = '';
-                importPreviewContainer.style.display = 'none';
-                importPreviewContainer.innerHTML = '';
-                fileInput.value = '';
+                importData=[];
+                $('fileName').textContent='';
+                $('importPreviewContainer').style.display='none';
+                $('importPreviewContainer').innerHTML='';
+                $('fileInput').value='';
             });
+            $('btnImportCancel').addEventListener('click',()=>importModal.classList.remove('show'));
+            importModal.addEventListener('click',e=>{ if(e.target===importModal) importModal.classList.remove('show'); });
 
-            btnImportCancel.addEventListener('click', () => importModal.classList.remove('show'));
-            importModal.addEventListener('click', (e) => {
-                if (e.target === importModal) importModal.classList.remove('show');
-            });
-
-            // Drag & drop
-            fileDropArea.addEventListener('click', () => fileInput.click());
-            fileDropArea.addEventListener('dragover', (e) => {
+            $('fileDropArea').addEventListener('click',()=>$('fileInput').click());
+            $('fileDropArea').addEventListener('dragover',e=>{e.preventDefault();$('fileDropArea').style.borderColor='var(--primary)';});
+            $('fileDropArea').addEventListener('dragleave',()=>{$('fileDropArea').style.borderColor='var(--border-color)';});
+            $('fileDropArea').addEventListener('drop',e=>{
                 e.preventDefault();
-                fileDropArea.style.borderColor = 'var(--primary)';
+                $('fileDropArea').style.borderColor='var(--border-color)';
+                if (e.dataTransfer.files.length) { $('fileInput').files = e.dataTransfer.files; handleFile($('fileInput').files[0]); }
             });
-            fileDropArea.addEventListener('dragleave', () => {
-                fileDropArea.style.borderColor = 'var(--border-color)';
-            });
-            fileDropArea.addEventListener('drop', (e) => {
-                e.preventDefault();
-                fileDropArea.style.borderColor = 'var(--border-color)';
-                if (e.dataTransfer.files.length) {
-                    fileInput.files = e.dataTransfer.files;
-                    handleFile(fileInput.files[0]);
+            $('fileInput').addEventListener('change',()=>{ if($('fileInput').files.length) handleFile($('fileInput').files[0]); });
+
+            function detectSeparator(firstLine){
+                const candidates=[';','\t','|',',']; let best=';', bestCount=0;
+                for (const sep of candidates){
+                    const count = firstLine.split(sep).length - 1;
+                    if (count > bestCount) { bestCount=count; best=sep; }
                 }
-            });
-
-            fileInput.addEventListener('change', () => {
-                if (fileInput.files.length) {
-                    handleFile(fileInput.files[0]);
-                }
-            });
-
-            function handleFile(file) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    try {
-                        const data = new Uint8Array(e.target.result);
-                        const workbook = XLSX.read(data, { type: 'array' });
-                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-                        const json = XLSX.utils.sheet_to_json(firstSheet);
-
-                        const headers = Object.keys(json[0] || {});
-                        const normalize = (s) => s.trim().toLowerCase();
-                        const colMap = {
-                            nom: ['nom', 'name', 'lastname'],
-                            prenom: ['prénom', 'prenom', 'firstname', 'givenname'],
-                            telephone: ['téléphone', 'telephone', 'phone', 'mobile'],
-                            etablissement: ['établissement', 'etablissement', 'school', 'institution']
-                        };
-
-                        const findCol = (key) => {
-                            const candidates = colMap[key];
-                            for (let h of headers) {
-                                const hNorm = normalize(h);
-                                if (candidates.some(c => hNorm.includes(c))) return h;
-                            }
-                            return null;
-                        };
-
-                        const nomCol = findCol('nom');
-                        const prenomCol = findCol('prenom');
-                        const telCol = findCol('telephone');
-                        const etabCol = findCol('etablissement');
-
-                        if (!nomCol || !telCol) {
-                            showToast('Colonnes "Nom" et "Téléphone" sont obligatoires.', 'fa-exclamation-circle');
-                            return;
-                        }
-
-                        importData = json.map(row => ({
-                            nom: String(row[nomCol] || '').trim(),
-                            prenom: String(row[prenomCol] || '').trim(),
-                            telephone: String(row[telCol] || '').replace(/\s/g, '').replace(/-/g, '').replace(/\./g, ''),
-                            etablissement: String(row[etabCol] || '').trim()
-                        })).filter(row => row.nom && row.telephone);
-
-                        fileName.textContent = `${file.name} (${importData.length} lignes)`;
-                        importPreviewContainer.style.display = 'block';
-                        let previewHtml = '<table style="width:100%;font-size:12px;border-collapse:collapse;">';
-                        previewHtml += '<thead><tr style="border-bottom:1px solid var(--border-color);">' +
-                            '<th>Nom</th><th>Prénom</th><th>Téléphone</th><th>Établissement</th></tr></thead><tbody>';
-                        importData.slice(0, 20).forEach(row => {
-                            previewHtml += `<tr>
-                                <td>${escapeHtml(row.nom)}</td>
-                                <td>${escapeHtml(row.prenom)}</td>
-                                <td>${escapeHtml(row.telephone)}</td>
-                                <td>${escapeHtml(row.etablissement)}</td>
-                            </tr>`;
-                        });
-                        if (importData.length > 20) previewHtml += `<tr><td colspan="4">... et ${importData.length - 20} autres</td></tr>`;
-                        previewHtml += '</tbody></table>';
-                        importPreviewContainer.innerHTML = previewHtml;
-                    } catch (err) {
-                        console.error(err);
-                        showToast('Erreur de lecture du fichier : ' + err.message, 'fa-exclamation-circle');
-                    }
-                };
-                reader.readAsArrayBuffer(file);
+                return best;
             }
 
-            // ============================================================
-            // IMPORTATION EN MASSE
-            // ============================================================
-            importConfirmBtn.addEventListener('click', async function() {
-                if (!importData || importData.length === 0) {
-                    showToast('Aucune donnée à importer.', 'fa-info-circle');
+            function parseTextFile(rawText){
+                const text = cleanText(rawText);
+                const lines = text.replace(/\r\n/g,'\n').replace(/\r/g,'\n').split('\n').map(l=>l.trim()).filter(l=>l.length>0);
+                if (lines.length === 0) return [];
+                const sep = detectSeparator(lines[0]);
+                const rows = lines.map(line=>line.split(sep).map(c=>c.trim()));
+                const firstRow = rows[0].map(c=>c.toLowerCase());
+                const headerKeywords = ['nom','name','lastname','prénom','prenom','firstname',
+                                        'téléphone','telephone','phone','mobile',
+                                        'régionale','regionale','region','région',
+                                        'province'];
+                const isHeader = firstRow.some(cell=>headerKeywords.some(kw=>cell.includes(kw)));
+                const dataRows = isHeader ? rows.slice(1) : rows;
+                let colIdx = { nom:0, prenom:1, telephone:2, regionale:3, province:4 };
+                if (isHeader) {
+                    colIdx = { nom:-1, prenom:-1, telephone:-1, regionale:-1, province:-1 };
+                    firstRow.forEach((h,i)=>{
+                        h = h.replace(/[\u200B-\u200D\uFEFF]/g,'');
+                        if (colIdx.nom===-1 && (h.includes('nom')||h.includes('name')||h.includes('lastname'))) colIdx.nom=i;
+                        else if (colIdx.prenom===-1 && (h.includes('prénom')||h.includes('prenom')||h.includes('firstname')||h.includes('givenname'))) colIdx.prenom=i;
+                        else if (colIdx.telephone===-1 && (h.includes('téléphone')||h.includes('telephone')||h.includes('phone')||h.includes('mobile'))) colIdx.telephone=i;
+                        else if (colIdx.regionale===-1 && (h.includes('régionale')||h.includes('regionale')||h.includes('region')||h.includes('région'))) colIdx.regionale=i;
+                        else if (colIdx.province===-1 && h.includes('province')) colIdx.province=i;
+                    });
+                }
+                return dataRows.map(row=>({
+                    nom: (colIdx.nom>=0 ? cleanText(String(row[colIdx.nom]||'')).trim() : ''),
+                    prenom: (colIdx.prenom>=0 ? cleanText(String(row[colIdx.prenom]||'')).trim() : ''),
+                    telephone: (colIdx.telephone>=0 ? normalizePhone(row[colIdx.telephone]) : ''),
+                    regionale: (colIdx.regionale>=0 ? cleanText(String(row[colIdx.regionale]||'')).trim() : ''),
+                    province: (colIdx.province>=0 ? cleanText(String(row[colIdx.province]||'')).trim() : '')
+                })).filter(r=>r.nom && r.telephone);
+            }
+
+            function handleFile(file){
+                const fileName = file.name.toLowerCase();
+                const isText = /\.(txt|csv|tsv)$/i.test(fileName);
+                const reader = new FileReader();
+
+                if (isText) {
+                    reader.onload = function(e){
+                        try {
+                            importData = parseTextFile(e.target.result);
+                            if (importData.length===0){ showToast('Aucune ligne valide (Nom + Téléphone requis)','fa-exclamation-circle'); return; }
+                            $('fileName').textContent = `📄 ${file.name} (${importData.length} lignes)`;
+                            renderPreviewTable();
+                            showToast(`✅ ${importData.length} lignes prêtes`,'fa-check',3000);
+                        } catch(err) { showToast('Erreur lecture TXT : ' + err.message,'fa-exclamation-circle'); }
+                    };
+                    reader.readAsText(file,'UTF-8');
+                } else {
+                    reader.onload = function(e){
+                        try {
+                            const data = new Uint8Array(e.target.result);
+                            const wb = XLSX.read(data,{type:'array'});
+                            const sheet = wb.Sheets[wb.SheetNames[0]];
+                            const json = XLSX.utils.sheet_to_json(sheet,{raw:false});
+                            const headers = Object.keys(json[0]||{});
+                            const norm = s=>String(s).trim().toLowerCase().replace(/[\u200B-\u200D\uFEFF]/g,'');
+                            const colMap = {
+                                nom:['nom','name','lastname'],
+                                prenom:['prénom','prenom','firstname','givenname'],
+                                telephone:['téléphone','telephone','phone','mobile'],
+                                regionale:['régionale','regionale','region','région'],
+                                province:['province']
+                            };
+                            const findCol = k=>{ for(const h of headers){ if(colMap[k].some(c=>norm(h).includes(c))) return h; } return null; };
+                            const nomCol=findCol('nom'), prenomCol=findCol('prenom'), telCol=findCol('telephone'),
+                                  regCol=findCol('regionale'), provCol=findCol('province');
+                            if(!nomCol||!telCol){ showToast('Colonnes Nom et Téléphone obligatoires.','fa-exclamation-circle'); return; }
+                            importData = json.map(r=>({
+                                nom: String(r[nomCol]||'').trim(),
+                                prenom: String(r[prenomCol]||'').trim(),
+                                telephone: normalizePhone(r[telCol]),
+                                regionale: String(r[regCol]||'').trim(),
+                                province: String(r[provCol]||'').trim()
+                            })).filter(r=>r.nom && r.telephone);
+                            $('fileName').textContent = `📊 ${file.name} (${importData.length} lignes)`;
+                            renderPreviewTable();
+                            showToast(`✅ ${importData.length} lignes prêtes`,'fa-check',3000);
+                        } catch(err) { showToast('Erreur lecture Excel : ' + err.message,'fa-exclamation-circle'); }
+                    };
+                    reader.readAsArrayBuffer(file);
+                }
+            }
+
+            function renderPreviewTable(){
+                $('importPreviewContainer').style.display='block';
+                let p = '<table style="width:100%;font-size:12px;border-collapse:collapse;">';
+                p += '<thead><tr style="border-bottom:1px solid var(--border-color);">';
+                p += '<th style="padding:6px;">Nom</th><th style="padding:6px;">Prénom</th><th style="padding:6px;">Téléphone</th><th style="padding:6px;">Régionale</th><th style="padding:6px;">Province</th>';
+                p += '</tr></thead><tbody>';
+                importData.slice(0,20).forEach(r=>{
+                    const phoneOk = /^0\d{9}$/.test(r.telephone);
+                    const phoneColor = phoneOk ? 'inherit' : 'var(--danger)';
+                    const phoneDisplay = phoneOk ? r.telephone : `⚠️ ${r.telephone||'(vide)'}`;
+                    p += `<tr><td style="padding:4px 6px;">${escapeHtml(r.nom)}</td><td style="padding:4px 6px;">${escapeHtml(r.prenom)}</td><td style="padding:4px 6px;color:${phoneColor};font-family:monospace;">${escapeHtml(phoneDisplay)}</td><td style="padding:4px 6px;">${escapeHtml(r.regionale)}</td><td style="padding:4px 6px;">${escapeHtml(r.province)}</td></tr>`;
+                });
+                if (importData.length > 20) p += `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">... et ${importData.length-20} autres lignes</td></tr>`;
+                p += '</tbody></table>';
+                $('importPreviewContainer').innerHTML = p;
+            }
+
+            $('importPreviewBtn').addEventListener('click',()=>{
+                if(!importData || importData.length===0){ showToast("Chargez d'abord un fichier.",'fa-info-circle'); return; }
+                renderPreviewTable();
+                showToast(`${importData.length} lignes prêtes à importer`,'fa-check',2000);
+            });
+
+            // ✅ GARDE-FOU SESSION + UID FIGÉ dans importConfirmBtn
+            $('importConfirmBtn').addEventListener('click', async function(){
+                if (!importData || importData.length===0){ showToast('Aucune donnée.','fa-info-circle'); return; }
+                if (!currentUser || !currentUser.uid) {
+                    showToast('❌ Session expirée. Reconnectez-vous avant d\'importer.', 'fa-exclamation-circle', 5000);
                     return;
                 }
-                this.disabled = true;
-                this.textContent = '⏳ Importation...';
+                const importOwnerUid = currentUser.uid;
+                this.disabled = true; this.textContent = '⏳ Importation...';
 
-                let successCount = 0;
-                let errorCount = 0;
-                const errors = [];
-                const existingPhones = users.map(u => u.telephone).filter(Boolean);
+                let successCount=0, errorCount=0, orphanCleanedCount=0;
+                const errors=[];
+                const existingPhones = allUsers.map(u=>normalizePhone(u.telephone)).filter(Boolean);
 
                 for (const row of importData) {
                     try {
-                        if (existingPhones.includes(row.telephone)) {
-                            errors.push(`Téléphone ${row.telephone} déjà utilisé (${row.nom})`);
-                            errorCount++;
-                            continue;
-                        }
+                        const phone = normalizePhone(row.telephone);
+                        if (phone.length !== 10) { errors.push(`${row.nom}: téléphone invalide (${row.telephone})`); errorCount++; continue; }
+                        if (existingPhones.includes(phone)) { errors.push(`Tél ${phone} déjà utilisé`); errorCount++; continue; }
 
                         let idnom;
-                        try {
-                            idnom = generateIdNom(row.nom);
-                        } catch (e) {
-                            errors.push(`Erreur génération IDNom pour ${row.nom} : ${e.message}`);
-                            errorCount++;
-                            continue;
-                        }
+                        try { idnom = generateIdNom(row.nom); }
+                        catch(e) { errors.push(`IDNom ${row.nom}: ${e.message}`); errorCount++; continue; }
 
-                        const { data: existing, error: checkError } = await supabase
-                            .from('users')
-                            .select('id')
-                            .eq('idnom', idnom)
-                            .maybeSingle();
-                        if (checkError) {
-                            errors.push(`Erreur vérification IDNom pour ${row.nom} : ${checkError.message}`);
-                            errorCount++;
-                            continue;
-                        }
-                        if (existing) {
-                            errors.push(`IDNom ${idnom} déjà utilisé pour ${row.nom}`);
-                            errorCount++;
-                            continue;
-                        }
+                        const { data: existingIdnom } = await supabase.from('users').select('id').eq('idnom', idnom).maybeSingle();
+                        if (existingIdnom) { errors.push(`IDNom ${idnom} déjà utilisé`); errorCount++; continue; }
 
-                        const password = generatePassword(); // 8 caractères alphanumériques
+                        const { data: existingUser } = await supabase.from('users').select('id,telephone').eq('telephone', phone).maybeSingle();
+                        if (existingUser) { errors.push(`Tél ${phone} déjà présent`); errorCount++; continue; }
+
+                        const password = generatePassword();
                         const email = idnom + '@voting.local';
 
-                        const { data: authData, error: authError } = await supabase.auth.signUp({
-                            email: email,
-                            password: password,
-                            options: { data: { role: 'user', display_name: row.nom } }
-                        });
-                        if (authError) throw authError;
-                        if (!authData.user) throw new Error('Création Auth échouée');
+                        const result = await createUserWithOrphanCleanup(email, password, row.nom);
+                        if (!result.success) {
+                            errors.push(`${row.nom}: ${result.error}`);
+                            errorCount++;
+                            continue;
+                        }
+                        if (result.orphanCleaned) orphanCleanedCount++;
 
-                        const { error: insertError } = await supabase
-                            .from('users')
-                            .insert({
-                                id: authData.user.id,
-                                idnom: idnom,
-                                display_name: row.nom,
-                                prenom: row.prenom || null,
-                                etablissement: row.etablissement || null,
-                                telephone: row.telephone,
-                                email: email,
-                                role: 'user',
-                                password_plain: password
-                            });
+                        const { error: insertError } = await supabase.from('users').insert({
+                            id: result.userId, idnom, display_name: row.nom,
+                            prenom: row.prenom || null,
+                            regionale: row.regionale || null,
+                            province: row.province || null,
+                            telephone: phone, email, role: 'user', password_plain: password,
+                            locked: false, validated: false,
+                            created_by: importOwnerUid
+                        });
                         if (insertError) throw insertError;
 
-                        existingPhones.push(row.telephone);
-                        users.push({
-                            id: authData.user.id,
-                            idnom: idnom,
-                            display_name: row.nom,
-                            prenom: row.prenom,
-                            etablissement: row.etablissement,
-                            telephone: row.telephone,
-                            email: email,
-                            role: 'user',
-                            password_plain: password
-                        });
+                        existingPhones.push(phone);
                         successCount++;
-                    } catch (e) {
-                        console.error('Erreur import pour', row.nom, e);
-                        errors.push(`Erreur pour ${row.nom} : ${e.message}`);
+                    } catch(e) {
+                        errors.push(`${row.nom}: ${e.message}`);
                         errorCount++;
                     }
                 }
 
                 await loadData();
-
-                let msg = `Importation terminée : ${successCount} succès, ${errorCount} erreurs.`;
-                if (errors.length > 0) {
-                    msg += '\n' + errors.slice(0, 5).join('\n');
-                    if (errors.length > 5) msg += `\n... et ${errors.length - 5} autres.`;
+                let msg = `Importation : ${successCount} succès, ${errorCount} erreurs.`;
+                if (orphanCleanedCount > 0) msg += `\n🧹 ${orphanCleanedCount} orphelin(s) nettoyé(s).`;
+                if (errors.length>0) {
+                    msg += '\n' + errors.slice(0,8).join('\n');
+                    if (errors.length>8) msg += `\n... et ${errors.length-8} autres.`;
                 }
-                showToast(msg, errorCount > 0 ? 'fa-exclamation-circle' : 'fa-check', 8000);
-
-                this.disabled = false;
-                this.textContent = '✅ Importer tout';
+                showToast(msg, errorCount>0?'fa-exclamation-circle':'fa-check', 10000);
+                this.disabled=false; this.textContent='✅ Importer tout';
                 importModal.classList.remove('show');
             });
 
-            // ============================================================
-            // SÉLECTION D'UN UTILISATEUR
-            // ============================================================
-            window.selectUser = function(userId) {
+            window.selectUser = function(userId){
                 selectedUserId = userId;
-                renderSidebar(users);
-                const user = users.find(u => u.id === userId);
-                if (!user) {
-                    document.getElementById('userFormContainer').innerHTML =
-                        '<div class="empty-state">Utilisateur introuvable.</div>';
-                    return;
-                }
+                renderSidebar();
+                const user = allUsers.find(u=>u.id===userId);
+                if (!user) { document.getElementById('userFormContainer').innerHTML = '<div class="empty-state">Introuvable.</div>'; return; }
                 renderUserForm(user);
             };
 
-            // ============================================================
-            // RENDU DU FORMULAIRE (identité + affichage mot de passe + suppression)
-            // ============================================================
-            function renderUserForm(user) {
+            function renderUserForm(user){
                 const container = $('userFormContainer');
                 if (!container) return;
-
                 const lastSave = user.updated_at ? formatTimestamp(user.updated_at) : '—';
                 const pwd = user.password_plain || '';
-
+                const isAuto = !user.created_by;
                 let html = `
                     <div class="card-header">
-                        <h2><i class="fas fa-user-edit"></i> ${escapeHtml(user.display_name || user.idnom || 'Sans nom')}</h2>
+                        <h2><i class="fas fa-user-edit"></i> ${escapeHtml(user.display_name || user.idnom || 'Sans nom')}
+                            ${isAuto ? '<span style="font-size:11px;background:var(--accent-rose-light);color:var(--accent-rose);padding:2px 10px;border-radius:40px;font-weight:700;margin-left:8px;">AUTO-INSCRIT</span>' : ''}
+                        </h2>
                         <span class="sub">IDNom: ${escapeHtml(user.idnom || '')}</span>
                     </div>
                     <div class="identity-grid">
-                        <div class="field">
-                            <label>Nom</label>
-                            <input type="text" id="field-nom" value="${escapeHtml(user.display_name || '')}" placeholder="Nom" />
-                        </div>
-                        <div class="field">
-                            <label>Prénom</label>
-                            <input type="text" id="field-prenom" value="${escapeHtml(user.prenom || '')}" placeholder="Prénom" />
-                        </div>
-                        <div class="field">
-                            <label>IDNom</label>
-                            <input type="text" id="field-idnom" value="${escapeHtml(user.idnom || '')}" placeholder="IDNom" readonly style="background:var(--badge-bg);" />
-                        </div>
-                        <div class="field">
-                            <label>Établissement</label>
-                            <input type="text" id="field-etablissement" value="${escapeHtml(user.etablissement || '')}" placeholder="Établissement" />
-                        </div>
-                        <div class="field">
-                            <label>Téléphone</label>
-                            <input type="text" id="field-telephone" value="${escapeHtml(user.telephone || '')}" placeholder="Téléphone" />
-                        </div>
+                        <div class="field"><label>Nom</label><input type="text" id="field-nom" value="${escapeHtml(user.display_name||'')}" /></div>
+                        <div class="field"><label>Prénom</label><input type="text" id="field-prenom" value="${escapeHtml(user.prenom||'')}" /></div>
+                        <div class="field"><label>IDNom</label><input type="text" id="field-idnom" value="${escapeHtml(user.idnom||'')}" readonly style="background:var(--badge-bg);" /></div>
+                        <div class="field"><label>Régionale</label><input type="text" id="field-regionale" value="${escapeHtml(user.regionale||'')}" /></div>
+                        <div class="field"><label>Province</label><input type="text" id="field-province" value="${escapeHtml(user.province||'')}" /></div>
+                        <div class="field"><label>Téléphone</label><input type="text" id="field-telephone" value="${escapeHtml(user.telephone||'')}" /></div>
                     </div>
-                    <!-- Section Mot de passe (affichage uniquement) -->
                     <div class="password-section">
                         <label>Mot de passe :</label>
                         <span class="pwd-display" id="pwdDisplay">${pwd ? '●'.repeat(pwd.length) : '(vide)'}</span>
-                        <button class="toggle-pwd" id="togglePwd" title="Afficher/masquer"><i class="fas fa-eye"></i></button>
+                        <button class="toggle-pwd" id="togglePwd"><i class="fas fa-eye"></i></button>
                         <span class="pwd-warning">(affichage uniquement)</span>
                     </div>
                     <div class="last-save-info">Dernière mise à jour : ${lastSave}</div>
                     <div class="form-actions">
-                        <button class="btn-save-identity" id="btnSaveIdentity">💾 Mettre à jour l'identité</button>
-                        <button class="btn-delete-user" id="btnDeleteUser">🗑️ Supprimer l'utilisateur</button>
-                    </div>
-                `;
+                        <button type="button" class="btn-save-identity" id="btnSaveIdentity">💾 Mettre à jour l'identité</button>
+                        <button type="button" class="btn-print-pdf" id="btnPrintPDF">📄 Imprimer PDF</button>
+                        <button type="button" class="btn-delete-user" id="btnDeleteUser">🗑️ Supprimer l'utilisateur</button>
+                    </div>`;
                 container.innerHTML = html;
 
-                // ===== Gestion du mot de passe (affichage uniquement) =====
                 const pwdDisplay = document.getElementById('pwdDisplay');
                 const togglePwdBtn = document.getElementById('togglePwd');
                 let pwdVisible = false;
-
-                togglePwdBtn.addEventListener('click', function() {
+                togglePwdBtn.addEventListener('click', function(){
                     pwdVisible = !pwdVisible;
-                    if (pwdVisible) {
-                        pwdDisplay.textContent = pwd || '(vide)';
-                        this.innerHTML = '<i class="fas fa-eye-slash"></i>';
-                    } else {
-                        pwdDisplay.textContent = pwd ? '●'.repeat(pwd.length) : '(vide)';
-                        this.innerHTML = '<i class="fas fa-eye"></i>';
-                    }
+                    pwdDisplay.textContent = pwdVisible ? (pwd||'(vide)') : (pwd ? '●'.repeat(pwd.length) : '(vide)');
+                    this.innerHTML = pwdVisible ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>';
                 });
-
-                // ===== Mise à jour de l'identité =====
-                document.getElementById('btnSaveIdentity').addEventListener('click', () => updateIdentity(user.id));
-
-                // ===== Suppression de l'utilisateur =====
-                document.getElementById('btnDeleteUser').addEventListener('click', () => deleteUser(user.id));
+                document.getElementById('btnSaveIdentity').addEventListener('click', e=>{ e.preventDefault(); updateIdentity(user.id); });
+                document.getElementById('btnDeleteUser').addEventListener('click', e=>{ e.preventDefault(); deleteUser(user.id); });
+                document.getElementById('btnPrintPDF').addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); generatePDF(user.id); });
             }
 
-            // ============================================================
-            // SAUVEGARDE IDENTITÉ
-            // ============================================================
-            async function updateIdentity(userId) {
+            async function updateIdentity(userId){
                 const display_name = document.getElementById('field-nom')?.value.trim() || null;
                 const prenom = document.getElementById('field-prenom')?.value.trim() || null;
-                const etablissement = document.getElementById('field-etablissement')?.value.trim() || null;
-                const telephone = document.getElementById('field-telephone')?.value.trim() || null;
-
+                const regionale = document.getElementById('field-regionale')?.value.trim() || null;
+                const province = document.getElementById('field-province')?.value.trim() || null;
+                const telephone = normalizePhone(document.getElementById('field-telephone')?.value) || null;
                 try {
-                    const { error } = await supabase
-                        .from('users')
-                        .update({
-                            display_name: display_name,
-                            prenom: prenom,
-                            etablissement: etablissement,
-                            telephone: telephone,
-                            updated_at: new Date().toISOString()
-                        })
-                        .eq('id', userId);
+                    const { error } = await supabase.from('users').update({
+                        display_name, prenom, regionale, province, telephone, updated_at: new Date().toISOString()
+                    }).eq('id', userId);
                     if (error) throw error;
-
-                    showToast('✅ Identité mise à jour', 'fa-check', 2000);
+                    showToast('✅ Identité mise à jour','fa-check',2000);
                     await loadData();
                     selectUser(userId);
-                } catch (e) {
-                    console.error('updateIdentity error:', e);
-                    showToast('❌ Erreur : ' + e.message, 'fa-exclamation-circle');
-                }
+                } catch(e) { showToast('❌ Erreur : ' + e.message,'fa-exclamation-circle'); }
             }
 
-            // ============================================================
-            // SUPPRESSION
-            // ============================================================
-            async function deleteUser(userId) {
-                if (!confirm('Voulez-vous vraiment supprimer cet utilisateur ? Cette action est irréversible.')) return;
-
+            // ✅ DELETE — avec suppression Auth
+            async function deleteUser(userId){
+                if (!confirm('Supprimer cet utilisateur ?\n\nLe compte de connexion sera également supprimé.')) return;
                 try {
-                    const { error: votesError } = await supabase
-                        .from('votes')
-                        .delete()
-                        .eq('user_id', userId);
+                    const target = allUsers.find(u => u.id === userId);
+                    const email = target?.email;
+
+                    await supabase.from('votes').delete().eq('user_id', userId);
+                    const { error } = await supabase.from('users').delete().eq('id', userId);
+                    if (error) throw error;
+
+                    if (email) {
+                        const res = await deleteAuthUserByEmail(email);
+                        if (!res.ok) {
+                            showToast('⚠️ Supprimé de public.users mais PAS de Auth.', 'fa-exclamation-circle', 5000);
+                        } else {
+                            showToast('✅ Utilisateur + compte Auth supprimés','fa-check',2500);
+                        }
+                    } else {
+                        showToast('Utilisateur supprimé.','fa-check',2000);
+                    }
+
+                    await loadData();
+                    if (allUsers.length>0) selectUser(allUsers[0].id);
+                    else document.getElementById('userFormContainer').innerHTML = '<div class="empty-state">Aucun utilisateur.</div>';
+                } catch(e) { showToast('❌ Erreur : ' + e.message,'fa-exclamation-circle'); }
+            }
+
+            async function generatePDF(userId){
+                const btn = document.getElementById('btnPrintPDF');
+                if (btn) { btn.disabled = true; btn.textContent = '⏳ Chargement...'; }
+                try {
+                    const user = allUsers.find(u=>u.id===userId);
+                    if (!user) throw new Error('Utilisateur introuvable');
+
+                    const { data: votes, error: votesError } = await supabase.from('votes')
+                        .select('gender, party_name, delta, hour, scope').eq('user_id', userId);
                     if (votesError) throw votesError;
 
-                    const { error: userError } = await supabase
-                        .from('users')
-                        .delete()
-                        .eq('id', userId);
-                    if (userError) throw userError;
+                    const { data: partiesList, error: partiesError } = await supabase.from('parties').select('name').order('name');
+                    if (partiesError) throw partiesError;
 
-                    showToast('Utilisateur supprimé avec succès.', 'fa-check', 2000);
-                    await loadData();
-                    if (users.length > 0) {
-                        selectUser(users[0].id);
-                    } else {
-                        document.getElementById('userFormContainer').innerHTML =
-                            '<div class="empty-state">Aucun utilisateur. Créez-en un ou importez-en.</div>';
-                    }
-                } catch (e) {
-                    console.error('deleteUser error:', e);
-                    showToast('❌ Erreur : ' + e.message, 'fa-exclamation-circle');
+                    const partyScores = {};
+                    votes.forEach(v=>{
+                        const scope = v.scope || 'local';
+                        if (v.party_name) {
+                            if (!partyScores[v.party_name]) partyScores[v.party_name] = { local:0, regional:0 };
+                            partyScores[v.party_name][scope] += (v.delta||0);
+                        }
+                    });
+                    const allParties = partiesList.map(p=>p.name);
+                    const partyRows = allParties.map(name=>({
+                        name,
+                        local: partyScores[name]?.local || 0,
+                        regional: partyScores[name]?.regional || 0
+                    }));
+
+                    const hours = Array.from({length:13},(_,i)=>i+8);
+                    const rowsDef = [
+                        { key:'man', label:'homme' },
+                        { key:'woman', label:'femme' },
+                        { key:'procuration', label:'procuration بالوكالة' }
+                    ];
+                    const hourlyTotals = {};
+                    rowsDef.forEach(r=>{
+                        hourlyTotals[r.key] = {};
+                        hours.forEach(h=>hourlyTotals[r.key][h]=0);
+                    });
+                    votes.forEach(v=>{
+                        const h = v.hour !== undefined ? v.hour : 0;
+                        if (h>=8 && h<=20 && hourlyTotals[v.gender]) {
+                            hourlyTotals[v.gender][h] += (v.delta||0);
+                        }
+                    });
+                    const rowTotals = {};
+                    rowsDef.forEach(r=>{ rowTotals[r.key] = hours.reduce((s,h)=>s+hourlyTotals[r.key][h],0); });
+
+                    const totalAnnuleLocal = votes.reduce((s,v)=>s+((v.gender==='annule'&&(v.scope||'local')==='local')?(v.delta||0):0),0);
+                    const totalAnnuleRegional = votes.reduce((s,v)=>s+((v.gender==='annule'&&v.scope==='regional')?(v.delta||0):0),0);
+
+                    const htmlContent = `
+                        <div class="pdf-doc">
+                            <h1>📋 Fiche de l'utilisateur</h1>
+                            <div class="identity">
+                                <div><span class="label">Nom :</span> ${escapeHtml(user.display_name||'')}</div>
+                                <div><span class="label">Prénom :</span> ${escapeHtml(user.prenom||'')}</div>
+                                <div><span class="label">IDNom :</span> ${escapeHtml(user.idnom||'')}</div>
+                                <div><span class="label">Régionale :</span> ${escapeHtml(user.regionale||'')}</div>
+                                <div><span class="label">Province :</span> ${escapeHtml(user.province||'')}</div>
+                                <div><span class="label">Téléphone :</span> ${escapeHtml(user.telephone||'')}</div>
+                                <div><span class="label">Email :</span> ${escapeHtml(user.email||'')}</div>
+                            </div>
+                            <hr />
+                            <h2>🏛️ Scores par parti (محليا / جهويا)</h2>
+                            <table>
+                                <colgroup><col style="width:40%"/><col style="width:30%"/><col style="width:30%"/></colgroup>
+                                <thead><tr>
+                                    <th style="text-align:left;padding-left:12px;">Parti</th>
+                                    <th>محليا</th><th>جهويا</th>
+                                </tr></thead>
+                                <tbody>
+                                    ${partyRows.length===0
+                                        ? '<tr><td colspan="3">&nbsp;</td></tr>'
+                                        : partyRows.map(p=>`<tr>
+                                            <td style="text-align:left;padding-left:12px;">${escapeHtml(p.name)}</td>
+                                            <td>${p.local===0?'&nbsp;':p.local}</td>
+                                            <td>${p.regional===0?'&nbsp;':p.regional}</td>
+                                        </tr>`).join('')}
+                                </tbody>
+                            </table>
+
+                            <h2>📊 Répartition horaire (8h – 20h)</h2>
+                            <table class="hourly">
+                                <colgroup><col style="width:170px;"/>${hours.map(()=>'<col />').join('')}<col style="width:70px;"/></colgroup>
+                                <thead><tr>
+                                    <th class="label-cell">&nbsp;</th>
+                                    ${hours.map(h=>`<th>${h}h</th>`).join('')}
+                                    <th class="total-cell">TOTAL</th>
+                                </tr></thead>
+                                <tbody>
+                                    ${rowsDef.map(r=>`<tr>
+                                        <td class="label-cell">${r.label}</td>
+                                        ${hours.map(h=>{ const v=hourlyTotals[r.key][h]; return `<td>${v===0?'&nbsp;':v}</td>`; }).join('')}
+                                        <td class="total-cell">${rowTotals[r.key]===0?'&nbsp;':rowTotals[r.key]}</td>
+                                    </tr>`).join('')}
+                                </tbody>
+                            </table>
+
+                            <div style="display:flex;justify-content:flex-end;gap:40px;margin-top:16px;font-weight:700;font-size:16px;direction:rtl;">
+                                <div><strong>ملغاة محليا :</strong> ${totalAnnuleLocal===0?'&nbsp;':totalAnnuleLocal}</div>
+                                <div><strong>ملغاة جهويا :</strong> ${totalAnnuleRegional===0?'&nbsp;':totalAnnuleRegional}</div>
+                            </div>
+                        </div>`;
+
+                    const previewOverlay = document.createElement('div');
+                    previewOverlay.className = 'pdf-preview-overlay';
+                    previewOverlay.innerHTML = `
+                        <div class="pdf-preview-modal">
+                            <div class="pdf-preview-header">
+                                <h3><i class="fas fa-file-pdf"></i> Aperçu du PDF – ${escapeHtml(user.display_name||user.idnom||'Utilisateur')}</h3>
+                            </div>
+                            <div class="pdf-preview-body">
+                                <div class="pdf-preview-content" id="pdfPreviewContent">${htmlContent}</div>
+                            </div>
+                            <div class="pdf-preview-footer">
+                                <button class="btn-cancel" id="pdfCancelBtn">Fermer</button>
+                                <button class="btn-download" id="pdfDownloadBtn">📥 Télécharger le PDF</button>
+                            </div>
+                        </div>`;
+                    document.body.appendChild(previewOverlay);
+                    await new Promise(r=>setTimeout(r,400));
+
+                    previewOverlay.querySelector('#pdfCancelBtn').addEventListener('click',()=>{
+                        document.body.removeChild(previewOverlay);
+                        if (btn) { btn.disabled = false; btn.textContent = '📄 Imprimer PDF'; }
+                    });
+
+                    previewOverlay.querySelector('#pdfDownloadBtn').addEventListener('click', async function(){
+                        this.disabled = true; this.textContent = '⏳ Génération...';
+                        try {
+                            const content = previewOverlay.querySelector('#pdfPreviewContent');
+                            const canvas = await html2canvas(content,{
+                                scale:2, useCORS:true, logging:false, backgroundColor:'#ffffff',
+                                windowWidth: content.scrollWidth, windowHeight: content.scrollHeight
+                            });
+                            const { jsPDF } = window.jspdf;
+                            const pdf = new jsPDF('p','mm','a4');
+                            const pdfWidth = pdf.internal.pageSize.getWidth();
+                            const pdfHeight = pdf.internal.pageSize.getHeight();
+                            const imgWidth = pdfWidth;
+                            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                            let heightLeft = imgHeight;
+                            let position = 0;
+                            const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                            pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
+                            heightLeft -= pdfHeight;
+                            while (heightLeft > 0) {
+                                position = heightLeft - imgHeight;
+                                pdf.addPage();
+                                pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
+                                heightLeft -= pdfHeight;
+                            }
+                            pdf.save(`Fiche_${user.display_name||user.idnom||'utilisateur'}.pdf`);
+                            showToast('✅ PDF téléchargé','fa-check',3000);
+                            document.body.removeChild(previewOverlay);
+                            if (btn) { btn.disabled = false; btn.textContent = '📄 Imprimer PDF'; }
+                        } catch(err) {
+                            console.error('Erreur PDF:', err);
+                            showToast('❌ Erreur : ' + err.message,'fa-exclamation-circle');
+                            this.disabled = false; this.textContent = '📥 Télécharger le PDF';
+                        }
+                    });
+                } catch(e) {
+                    console.error('Erreur génération PDF:', e);
+                    showToast('❌ Erreur : ' + e.message,'fa-exclamation-circle');
+                    if (btn) { btn.disabled = false; btn.textContent = '📄 Imprimer PDF'; }
                 }
             }
 
-            // ============================================================
-            // BOUTON RAFRAÎCHIR
-            // ============================================================
-            $('refreshBtn').addEventListener('click', async () => {
-                showToast('Données actualisées', 'fa-sync-alt', 1500);
+            $('refreshBtn').addEventListener('click', async ()=>{
+                showToast('Données actualisées','fa-sync-alt',1500);
                 await loadData();
             });
 
-            // ============================================================
-            // RESTAURER SESSION
-            // ============================================================
-            (async function initSession() {
-                try {
-                    const { data: { session }, error } = await supabase.auth.getSession();
-                    if (error) {
-                        console.warn('Erreur getSession:', error);
+            (async function initSession(){
+                const { data: { session } } = await supabase.auth.getSession();
+                if (session?.user) {
+                    if (await isAppLocked()) {
+                        await supabase.auth.signOut();
+                        showToast('🔒 L\'accès Coordinateur est verrouillé.', 'fa-lock', 6000);
                         return;
                     }
-                    if (session?.user) {
-                        const { data, error: roleError } = await supabase.from('users').select('role').eq('id', session.user.id).single();
-                        if (roleError) {
-                            console.warn('Erreur récupération rôle:', roleError);
-                            currentUser = { uid: session.user.id, email: session.user.email, role: 'user' };
-                        } else {
-                            currentUser = { uid: session.user.id, email: session.user.email, role: data?.role || 'user' };
-                        }
-                        if (currentUser.role === 'supervisor' || currentUser.role === 'admin') {
-                            $('loginOverlay').classList.add('hidden');
-                            $('coordSection').style.display = 'block';
-                            $('userEmailDisplay').textContent = currentUser.email;
-                            $('roleBadge').textContent = ' (Coordinateur)';
-                            $('roleBadge').className = 'role-supervisor';
-                            await loadData();
-                        } else {
-                            showToast('Accès réservé aux coordinateurs.', 'fa-info-circle', 3000);
-                            await supabase.auth.signOut();
-                            currentUser = null;
-                            $('loginOverlay').classList.remove('hidden');
-                            $('coordSection').style.display = 'none';
-                            $('userEmailDisplay').textContent = 'Invité';
-                            $('roleBadge').textContent = '';
-                        }
-                    }
-                } catch (err) {
-                    console.error('Erreur dans initSession:', err);
+                    const { data } = await supabase.from('users').select('role').eq('id', session.user.id).single();
+                    currentUser = { uid: session.user.id, email: session.user.email, role: data?.role || 'user' };
+                    if (currentUser.role === 'supervisor' || currentUser.role === 'admin') {
+                        $('loginOverlay').classList.add('hidden');
+                        $('coordSection').style.display = 'block';
+                        $('userEmailDisplay').textContent = currentUser.email;
+                        $('roleBadge').textContent = ' (Coordinateur)';
+                        $('roleBadge').className = 'role-supervisor';
+                        await loadData();
+                        subscribeToLock();
+                    } else { await supabase.auth.signOut(); }
                 }
             })();
-
-            console.log('📋 Coordinateur – import Excel, IDNom unique, mot de passe 8 caractères alphanumériques.');
         })();
     </script>
 </body>
